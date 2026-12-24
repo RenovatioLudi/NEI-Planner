@@ -58,12 +58,20 @@ public final class NeiExtras {
 
         @Override
         public RecipeButton.Texture texture(final Screen screen, final boolean hovered) {
-            return new RecipeButton.Texture(LOGO, 0, 0, 24, 24, 24, 24, 0xFFFFFFFF);
+            return new RecipeButton.Texture(LOGO, 0, 0, 16, 16, 16, 16, 0xFFFFFFFF);
+        }
+
+        /**
+         * The size of NEI's own wrench and bookmarks pictures; added buttons get 12 unless they ask. No
+         * {@code @Override}, so this also compiles against an NEI Rewrite that predates the method.
+         */
+        public int iconSize() {
+            return 16;
         }
 
         @Override
         public List<Component> tooltip(final Screen screen) {
-            return List.of(Component.literal("GTNH Planner"),
+            return List.of(Component.literal("NEI Planner"),
                 Component.literal("\u00a77Click: open the planner, or close it"));
         }
 

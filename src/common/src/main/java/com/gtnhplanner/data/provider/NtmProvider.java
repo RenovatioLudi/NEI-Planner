@@ -172,6 +172,7 @@ public final class NtmProvider implements PropertyProvider {
     private static MachineProfile profile(final NtmMachines.Family family) {
         final MachineProfile.Builder profile = MachineProfile.builder(PREFIX + family.name()
             .toLowerCase(Locale.ROOT), "NTM")
+            .energyUnit(com.gtnhplanner.power.Energy.Unit.HE)
             .setting(Settings.MACHINES.def())
             .setting(Settings.TICK_MODIFIER.def());
         if (TIMED.contains(family)) profile.setting(

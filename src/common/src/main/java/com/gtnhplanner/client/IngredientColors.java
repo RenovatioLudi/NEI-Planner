@@ -76,7 +76,8 @@ public final class IngredientColors {
         final String key = "fluid:" + fluid.getName();
         final Integer cached = CACHE.get(key);
         if (cached != null) return cached;
-        final int rgb = JeiFluids.color(fluid.vanilla());
+        final int rgb = fluid.isIngredient() ? com.gtnhplanner.compat.jei.JeiIngredients.color(fluid.getName())
+            : JeiFluids.color(fluid.vanilla());
         // Not cached until the recipe viewer is up to say.
         if (rgb != UNKNOWN) CACHE.put(key, logColor(key, rgb, "fluid-color"));
         return rgb;

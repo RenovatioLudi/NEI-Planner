@@ -6,6 +6,7 @@ import com.gtnhplanner.data.provider.DefaultProvider;
 import com.gtnhplanner.data.provider.GtceuProvider;
 import com.gtnhplanner.data.provider.NtmProvider;
 import com.gtnhplanner.data.provider.VanillaProvider;
+import com.gtnhplanner.data.provider.mods.ModProvider;
 
 /**
  * The GTNH mods the planner has readers for. None is on these versions in the form it read, so their flags stay false
@@ -30,6 +31,7 @@ public enum Compat {
         DefaultProvider.INSTANCE.register();
         new VanillaProvider().register();
         NtmProvider.INSTANCE.register();
+        ModProvider.INSTANCE.register();
         GtceuProvider.INSTANCE.register();
     }
 }

@@ -298,7 +298,7 @@ public final class GroupCard extends Widget<GroupCard> implements Interactable, 
                 false,
                 () -> c.groups()
                     .deleteWithContents(groupId)));
-        Popup.open(session.panel(), PickList.popup("gtnhplanner_group", null, rows, false, 150), sx, sy);
+        Popup.open(session.panel(), PickList.popup("neiplanner_group", null, rows, false, 150), sx, sy);
     }
 
     private void openColours(final int sx, final int sy) {
@@ -317,7 +317,7 @@ public final class GroupCard extends Widget<GroupCard> implements Interactable, 
                     .recolor(groupId, tag[0])));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_group_colour", "Colour", rows, false, 120, NoteColors.MENU.size()),
+            PickList.popup("neiplanner_group_colour", "Colour", rows, false, 120, NoteColors.MENU.size()),
             sx,
             sy);
     }

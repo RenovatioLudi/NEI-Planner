@@ -332,7 +332,7 @@ public final class PlanPicture {
 
     // region The mark and the footer
 
-    private static final String MARK = "GTNH Planner";
+    private static final String MARK = "NEI Planner";
 
     /** The mark on the board's bottom right, small but growing with the picture so it still reads. */
     private static void mark(final int width, final int boardH) {
@@ -409,8 +409,8 @@ public final class PlanPicture {
             for (final BoardSession.MachineLine m : totals.machines())
                 machines += (long) Math.ceil(m.machines() - 1e-9);
             final String count = machines + (machines == 1 ? " machine" : " machines");
-            return count + (totals.euPerTick() > 0 ? "  ·  " + Fmt.power(totals.euPerTick()) + " EU/t" : "")
-                + (totals.hePerTick() > 0 ? "  ·  " + Fmt.power(totals.hePerTick()) + " HE/t" : "");
+            final String power = Fmt.powers(totals.drawn(), "  ·  ");
+            return count + (power.isEmpty() ? "" : "  ·  " + power);
         }
 
         /** The resources that move, busiest first as the overview has them; none at nothing. */
@@ -418,11 +418,7 @@ public final class PlanPicture {
             final List<Row> rows = new ArrayList<>();
             for (final BoardSession.TotalLine t : totals) {
                 if (t.amount() <= 0) continue;
-                rows.add(
-                    new Row(
-                        t,
-                        Resources.isPower(t.key()) ? Fmt.compact(t.amount() / 20) + com.gtnhplanner.power.Energy.unit(t.key())
-                            : Fmt.rate(t.amount(), unit, t.isFluid())));
+                rows.add(new Row(t, Fmt.flow(t.amount(), t.key(), unit, t.isFluid())));
             }
             return rows;
         }
@@ -523,7 +519,7 @@ public final class PlanPicture {
     // region Keeping it: a preview, the screenshots folder, the clipboard
 
     private static final ExecutorService FILES = Executors.newSingleThreadExecutor(r -> {
-        final Thread t = new Thread(r, "GTNH Planner pictures");
+        final Thread t = new Thread(r, "NEI Planner pictures");
         t.setDaemon(true);
         return t;
     });

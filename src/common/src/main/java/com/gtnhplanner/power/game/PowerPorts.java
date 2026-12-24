@@ -57,7 +57,7 @@ public final class PowerPorts {
         node.properties.put(RecipePropertyAPI.DURATION_TICKS, DURATION_TICKS);
         if (model.euPerTick() > 0) {
             final double perSecond = model.euPerTick() * 20;
-            final Port<Energy> eu = new Port<>(RecipePropertyAPI.POWER, new Energy(perSecond, com.gtnhplanner.power.sources.Ntm.is(node.powerSource)), 1f);
+            final Port<Energy> eu = new Port<>(RecipePropertyAPI.POWER, new Energy(perSecond, com.gtnhplanner.power.sources.Ntm.is(node.powerSource) ? Energy.Unit.HE : Energy.Unit.EU), 1f);
             eu.setExactAmount(perSecond);
             node.outputs.add(eu);
         }

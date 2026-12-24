@@ -67,7 +67,7 @@ public record PlanSnapshot(Graph graph, String planName, long graphVersion, List
      * @param count     the count under its machine as the board's card shows it (what runs, the rule and what is
      *                  set); null when the board had none to give
      * @param foot      the bar along its foot (an Up to card's reason, an Exactly card's FORCED IN); null for none
-     * @param he        its power is NTM's HE rather than EU
+     * @param unit      the unit its power is in
      */
     public record Card(UUID id, List<UUID> nodeIds, float x, float y, float w, float h, String name,
         @Nullable ItemStack machine, @Nullable StructureArt.Art art, int tint, double machines, boolean pinned,
@@ -75,7 +75,7 @@ public record PlanSnapshot(Graph graph, String planName, long graphVersion, List
         int amps, @Nullable ItemStack circuit, List<Setting> settings,
         com.gtnhplanner.ui.gt.StructureGhosts.Needs needs, double builds, boolean crop, boolean countless,
         @Nullable com.gtnhplanner.ui.card.CardFace.Count count, @Nullable com.gtnhplanner.ui.card.CardFace.Foot foot,
-        boolean he) {}
+        com.gtnhplanner.power.Energy.Unit unit) {}
 
     /**
      * A setting pinned to the card, as a chip ({@code ui/card/SettingControls}, {@code SettingPins}): the coil, a
@@ -84,10 +84,13 @@ public record PlanSnapshot(Graph graph, String planName, long graphVersion, List
      */
     public record Setting(String label, String value, @Nullable ItemStack icon, boolean warn, boolean reading) {}
 
-    /** A drawer: its resource, kind (a source supplies, the rest take) and rate. */
+    /**
+     * A drawer: its resource, kind (a source supplies, the rest take) and rate; {@code energy}, its resource key when it
+     * holds energy, else null.
+     */
     public record Box(UUID id, float x, float y, float w, float h, String label, @Nullable ItemStack item,
         @Nullable FluidStack fluid, boolean power, com.gtnhplanner.data.flowchart.Drawer.Kind kind, double rate,
-        boolean he) {
+        @Nullable String energy) {
 
         public boolean source() {
             return kind == com.gtnhplanner.data.flowchart.Drawer.Kind.SOURCE;

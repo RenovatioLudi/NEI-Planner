@@ -60,24 +60,21 @@ public final class DrawerModel {
         return fluid != null;
     }
 
-    /** An EU or HE drawer: a generator's output, always shown per tick whatever the board's rate unit. */
+    /** A drawer of energy, drawn as a bolt: EU, HE, FE and SU always a tick whatever the board's rate unit. */
     public boolean isPower() {
         return Resources.isPower(drawer.getResourceKey());
     }
 
-    public boolean isHe() {
-        return com.gtnhplanner.power.Energy.HE_KEY.equals(drawer.getResourceKey());
-    }
-
     /** A rate (per second) as the drawer shows it: EU/t for EU, the board's unit for the rest. */
     public double shown(final double perSecond, final com.gtnhplanner.ui.theme.Fmt.RateUnit unit) {
-        return isPower() ? perSecond / 20 : perSecond * unit.perSecond;
+        return com.gtnhplanner.ui.theme.Fmt.shown(perSecond, drawer.getResourceKey(), unit);
     }
 
     /** The unit after a shown figure: " EU/t", " L/s", "/s" (without the space when {@code tight}). */
     public String suffix(final com.gtnhplanner.ui.theme.Fmt.RateUnit unit, final boolean tight) {
-        if (isPower()) {
-            final String power = com.gtnhplanner.power.Energy.unit(drawer.getResourceKey());
+        // Mana, source and flux say their unit, but not in the tight rate box.
+        if (Resources.isDraw(drawer.getResourceKey()) || isPower() && !tight) {
+            final String power = com.gtnhplanner.ui.theme.Fmt.flowUnit(drawer.getResourceKey(), unit, false);
             return tight ? power.trim() : power;
         }
         return (isFluid() ? tight ? "L" : " L" : "") + unit.suffix;
@@ -85,7 +82,7 @@ public final class DrawerModel {
 
     /** A rate (per second) with its unit, as the tooltips say it. */
     public String rate(final double perSecond, final com.gtnhplanner.ui.theme.Fmt.RateUnit unit) {
-        return isPower() ? com.gtnhplanner.ui.theme.Fmt.power(perSecond / 20) + suffix(unit, false)
+        return isPower() ? com.gtnhplanner.ui.theme.Fmt.flow(perSecond, drawer.getResourceKey(), unit, false)
             : com.gtnhplanner.ui.theme.Fmt.rate(perSecond, unit, isFluid());
     }
 }

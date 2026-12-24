@@ -667,7 +667,7 @@ final class PlanTabs extends Widget<PlanTabs> implements Interactable {
                     Hyb.INK,
                     false,
                     () -> com.gtnhplanner.ui.popup.PlanFileMenu.open(session, getPanel(), sx, sy)));
-            Popup.open(getPanel(), PickList.popup("gtnhplanner_new_plan", null, rows, false, 190), sx, sy);
+            Popup.open(getPanel(), PickList.popup("neiplanner_new_plan", null, rows, false, 190), sx, sy);
             return Result.SUCCESS;
         }
         final int slot = t.slot();
@@ -729,7 +729,7 @@ final class PlanTabs extends Widget<PlanTabs> implements Interactable {
                 Hyb.RED_INK,
                 false,
                 () -> session.confirmDelete(slot, getPanel(), sx, sy)));
-        Popup.open(getPanel(), PickList.popup("gtnhplanner_tab", null, rows, false, 170), sx, sy);
+        Popup.open(getPanel(), PickList.popup("neiplanner_tab", null, rows, false, 170), sx, sy);
         return Result.SUCCESS;
     }
 

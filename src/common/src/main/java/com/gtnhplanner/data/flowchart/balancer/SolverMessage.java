@@ -18,97 +18,97 @@ public enum SolverMessage {
     // -----------------------------------------------------------------------------------------
     // Failures - why a solve produced no point
     // -----------------------------------------------------------------------------------------
-    NO_PIN(Severity.INFO, "gtnhplanner.solver.no_pin"),
-    EMPTY_GRAPH(Severity.ERROR, "gtnhplanner.solver.empty_graph"),
-    BALANCE_FAILED(Severity.ERROR, "gtnhplanner.solver.balance_failed"),
-    VALIDATION_FAILED(Severity.ERROR, "gtnhplanner.solver.validation_failed"),
+    NO_PIN(Severity.INFO, "neiplanner.solver.no_pin"),
+    EMPTY_GRAPH(Severity.ERROR, "neiplanner.solver.empty_graph"),
+    BALANCE_FAILED(Severity.ERROR, "neiplanner.solver.balance_failed"),
+    VALIDATION_FAILED(Severity.ERROR, "neiplanner.solver.validation_failed"),
 
     // -----------------------------------------------------------------------------------------
     // Wiring diagnostics - smells the solver raises against the chart as drawn
     // -----------------------------------------------------------------------------------------
-    WIRING_IMPORT(Severity.INFO, "gtnhplanner.solver.wiring_import"),
-    WIRING_UNLINKED(Severity.WARN, "gtnhplanner.solver.wiring_unlinked"),
-    OVERSHOOTS_TARGET(Severity.WARN, "gtnhplanner.solver.overshoots_target"),
+    WIRING_IMPORT(Severity.INFO, "neiplanner.solver.wiring_import"),
+    WIRING_UNLINKED(Severity.WARN, "neiplanner.solver.wiring_unlinked"),
+    OVERSHOOTS_TARGET(Severity.WARN, "neiplanner.solver.overshoots_target"),
 
     // -----------------------------------------------------------------------------------------
     // The alternatives search - the honesty notes a truncated or overridden answer owes the reader
     // -----------------------------------------------------------------------------------------
-    SHOWING_CLOSEST(Severity.INFO, "gtnhplanner.solver.showing_closest"),
-    STOPPED_EARLY(Severity.INFO, "gtnhplanner.solver.stopped_early"),
-    CHOICE_NO_LONGER_FITS(Severity.WARN, "gtnhplanner.solver.choice_no_longer_fits"),
-    CHOICE_NEEDS_MORE_GATES(Severity.WARN, "gtnhplanner.solver.choice_needs_more_gates"),
+    SHOWING_CLOSEST(Severity.INFO, "neiplanner.solver.showing_closest"),
+    STOPPED_EARLY(Severity.INFO, "neiplanner.solver.stopped_early"),
+    CHOICE_NO_LONGER_FITS(Severity.WARN, "neiplanner.solver.choice_no_longer_fits"),
+    CHOICE_NEEDS_MORE_GATES(Severity.WARN, "neiplanner.solver.choice_needs_more_gates"),
 
     // -----------------------------------------------------------------------------------------
     // Pipeline diagnostics - the solver explaining a rejection or a conflict
     // -----------------------------------------------------------------------------------------
-    PIN_CONFLICT(Severity.ERROR, "gtnhplanner.solver.pins_conflict"),
+    PIN_CONFLICT(Severity.ERROR, "neiplanner.solver.pins_conflict"),
     /** One pin a conflict had to drop. Args: machine name, the pin kind (a nested PIN_* note). */
-    PIN_DROPPED(Severity.INFO, "gtnhplanner.solver.pin_dropped"),
-    STAGE_FAILED(Severity.ERROR, "gtnhplanner.solver.stage_failed"),
-    MACHINES_CANNOT_RUN(Severity.ERROR, "gtnhplanner.solver.machines_cannot_run"),
-    SOLVER_BUDGET(Severity.ERROR, "gtnhplanner.solver.budget"),
-    SOLVER_UNSATISFIABLE(Severity.ERROR, "gtnhplanner.solver.unsatisfiable"),
-    SOLVER_NO_SOLUTION(Severity.ERROR, "gtnhplanner.solver.no_solution"),
-    SOLVER_NOT_CONSERVING(Severity.ERROR, "gtnhplanner.solver.not_conserving"),
-    SOLVER_NEGATIVE_EXTENT(Severity.ERROR, "gtnhplanner.solver.negative_extent"),
-    SOLVER_NEGATIVE_FLOW(Severity.ERROR, "gtnhplanner.solver.negative_flow"),
-    SOLVER_INEXACT_RESIDUAL(Severity.ERROR, "gtnhplanner.solver.inexact_residual"),
-    SOLVER_UNDER_SUPPLY(Severity.ERROR, "gtnhplanner.solver.under_supply"),
+    PIN_DROPPED(Severity.INFO, "neiplanner.solver.pin_dropped"),
+    STAGE_FAILED(Severity.ERROR, "neiplanner.solver.stage_failed"),
+    MACHINES_CANNOT_RUN(Severity.ERROR, "neiplanner.solver.machines_cannot_run"),
+    SOLVER_BUDGET(Severity.ERROR, "neiplanner.solver.budget"),
+    SOLVER_UNSATISFIABLE(Severity.ERROR, "neiplanner.solver.unsatisfiable"),
+    SOLVER_NO_SOLUTION(Severity.ERROR, "neiplanner.solver.no_solution"),
+    SOLVER_NOT_CONSERVING(Severity.ERROR, "neiplanner.solver.not_conserving"),
+    SOLVER_NEGATIVE_EXTENT(Severity.ERROR, "neiplanner.solver.negative_extent"),
+    SOLVER_NEGATIVE_FLOW(Severity.ERROR, "neiplanner.solver.negative_flow"),
+    SOLVER_INEXACT_RESIDUAL(Severity.ERROR, "neiplanner.solver.inexact_residual"),
+    SOLVER_UNDER_SUPPLY(Severity.ERROR, "neiplanner.solver.under_supply"),
     /** A worker-thread solve threw; the argument is the exception's own message. */
-    SOLVE_CRASHED(Severity.ERROR, "gtnhplanner.solver.solve_crashed"),
+    SOLVE_CRASHED(Severity.ERROR, "neiplanner.solver.solve_crashed"),
 
     // -----------------------------------------------------------------------------------------
     // Drawers - rules the plan cannot keep, and why
     // -----------------------------------------------------------------------------------------
     /** Args: drawer label, the rule (a nested RULE_* note), the rate asked for, the rate reachable. */
-    DRAWER_UNMET(Severity.WARN, "gtnhplanner.solver.drawer_unmet"),
+    DRAWER_UNMET(Severity.WARN, "neiplanner.solver.drawer_unmet"),
     /** Args: drawer label, what holds it back (a nested LIMIT_* note). One note per limit. */
-    DRAWER_LIMITED_BY(Severity.INFO, "gtnhplanner.solver.drawer_limited_by"),
+    DRAWER_LIMITED_BY(Severity.INFO, "neiplanner.solver.drawer_limited_by"),
     /** Args: drawer label. The drawer asks for flow but is linked to nothing that carries any. */
-    DRAWER_NOT_CONNECTED(Severity.WARN, "gtnhplanner.solver.drawer_not_connected"),
+    DRAWER_NOT_CONNECTED(Severity.WARN, "neiplanner.solver.drawer_not_connected"),
     /** Args: drawer label. OUTPUT / INPUT count unwired links only; this drawer has none. */
-    DRAWER_WIRED_IGNORED(Severity.WARN, "gtnhplanner.solver.drawer_wired_ignored"),
+    DRAWER_WIRED_IGNORED(Severity.WARN, "neiplanner.solver.drawer_wired_ignored"),
     /** No args. Nothing sets the plan's size: the only drawer rules are upper limits. */
-    DRAWER_ONLY_UPPER_BOUNDS(Severity.INFO, "gtnhplanner.solver.drawer_only_upper_bounds"),
+    DRAWER_ONLY_UPPER_BOUNDS(Severity.INFO, "neiplanner.solver.drawer_only_upper_bounds"),
     /** Args: machine name, the pin kind (a nested PIN_* note). */
-    LIMIT_PIN(Severity.INFO, "gtnhplanner.solver.limit_pin"),
+    LIMIT_PIN(Severity.INFO, "neiplanner.solver.limit_pin"),
     /** Args: drawer label. */
-    LIMIT_DRAWER(Severity.INFO, "gtnhplanner.solver.limit_drawer"),
+    LIMIT_DRAWER(Severity.INFO, "neiplanner.solver.limit_drawer"),
     /** Args: machine group capacity. */
-    LIMIT_GROUP(Severity.INFO, "gtnhplanner.solver.limit_group"),
-    RULE_ANY(Severity.INFO, "gtnhplanner.solver.rule_any"),
-    RULE_AT_LEAST(Severity.INFO, "gtnhplanner.solver.rule_at_least"),
-    RULE_EXACTLY(Severity.INFO, "gtnhplanner.solver.rule_exactly"),
-    RULE_AT_MOST(Severity.INFO, "gtnhplanner.solver.rule_at_most"),
+    LIMIT_GROUP(Severity.INFO, "neiplanner.solver.limit_group"),
+    RULE_ANY(Severity.INFO, "neiplanner.solver.rule_any"),
+    RULE_AT_LEAST(Severity.INFO, "neiplanner.solver.rule_at_least"),
+    RULE_EXACTLY(Severity.INFO, "neiplanner.solver.rule_exactly"),
+    RULE_AT_MOST(Severity.INFO, "neiplanner.solver.rule_at_most"),
 
     // -----------------------------------------------------------------------------------------
     // Names - pin kinds and the preferences that rank answers
     // -----------------------------------------------------------------------------------------
-    PIN_EXTENT(Severity.INFO, "gtnhplanner.solver.pin_extent"),
-    PIN_TARGET(Severity.INFO, "gtnhplanner.solver.pin_target"),
-    PIN_COUNT(Severity.INFO, "gtnhplanner.solver.pin_count"),
+    PIN_EXTENT(Severity.INFO, "neiplanner.solver.pin_extent"),
+    PIN_TARGET(Severity.INFO, "neiplanner.solver.pin_target"),
+    PIN_COUNT(Severity.INFO, "neiplanner.solver.pin_count"),
     /** An Up to count: what holds a drawer back when its machines cannot do more (docs/design/up-to.md). */
-    PIN_UP_TO(Severity.INFO, "gtnhplanner.solver.pin_up_to"),
-    PREF_LEAST_BUYING(Severity.INFO, "gtnhplanner.solver.pref_least_buying"),
-    PREF_LEAST_SELLING(Severity.INFO, "gtnhplanner.solver.pref_least_selling"),
-    PREF_LEAST_FLOW(Severity.INFO, "gtnhplanner.solver.pref_least_flow"),
+    PIN_UP_TO(Severity.INFO, "neiplanner.solver.pin_up_to"),
+    PREF_LEAST_BUYING(Severity.INFO, "neiplanner.solver.pref_least_buying"),
+    PREF_LEAST_SELLING(Severity.INFO, "neiplanner.solver.pref_least_selling"),
+    PREF_LEAST_FLOW(Severity.INFO, "neiplanner.solver.pref_least_flow"),
 
     // -----------------------------------------------------------------------------------------
     // Rank reasons - why an answer is not the default
     // -----------------------------------------------------------------------------------------
-    REASON_EQUALLY_VALID(Severity.INFO, "gtnhplanner.solver.reason_equally_valid"),
-    REASON_BUYS_MORE(Severity.INFO, "gtnhplanner.solver.reason_buys_more"),
-    REASON_SELLS_MORE(Severity.INFO, "gtnhplanner.solver.reason_sells_more"),
-    REASON_MOVES_MORE(Severity.INFO, "gtnhplanner.solver.reason_moves_more"),
-    REASON_MOVES_LESS(Severity.INFO, "gtnhplanner.solver.reason_moves_less"),
+    REASON_EQUALLY_VALID(Severity.INFO, "neiplanner.solver.reason_equally_valid"),
+    REASON_BUYS_MORE(Severity.INFO, "neiplanner.solver.reason_buys_more"),
+    REASON_SELLS_MORE(Severity.INFO, "neiplanner.solver.reason_sells_more"),
+    REASON_MOVES_MORE(Severity.INFO, "neiplanner.solver.reason_moves_more"),
+    REASON_MOVES_LESS(Severity.INFO, "neiplanner.solver.reason_moves_less"),
 
     // -----------------------------------------------------------------------------------------
     // Boundary labels - what crosses the chart's edge
     // -----------------------------------------------------------------------------------------
-    BOUNDARY_EXCESS(Severity.INFO, "gtnhplanner.solver.boundary_excess"),
-    BOUNDARY_ADD(Severity.INFO, "gtnhplanner.solver.boundary_add"),
-    BOUNDARY_FLOW(Severity.INFO, "gtnhplanner.solver.boundary_flow"),
-    BOUNDARY_NOTHING(Severity.INFO, "gtnhplanner.solver.boundary_nothing");
+    BOUNDARY_EXCESS(Severity.INFO, "neiplanner.solver.boundary_excess"),
+    BOUNDARY_ADD(Severity.INFO, "neiplanner.solver.boundary_add"),
+    BOUNDARY_FLOW(Severity.INFO, "neiplanner.solver.boundary_flow"),
+    BOUNDARY_NOTHING(Severity.INFO, "neiplanner.solver.boundary_nothing");
 
     private final Severity severity;
     private final String key;
@@ -122,7 +122,7 @@ public enum SolverMessage {
         return severity;
     }
 
-    /** The {@code gtnhplanner.solver.*} language-file key. */
+    /** The {@code neiplanner.solver.*} language-file key. */
     public String key() {
         return key;
     }

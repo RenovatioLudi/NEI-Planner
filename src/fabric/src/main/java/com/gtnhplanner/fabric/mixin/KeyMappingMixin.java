@@ -28,16 +28,16 @@ public abstract class KeyMappingMixin {
 
     /** This mod's keys that act through consumeClick or isDown. List only this mod's own names. */
     @Unique
-    private static final Set<String> gtnhplanner$PLAY = Set.of("key.neiflowchart.open",
-            "key.gtnhplanner.minimap", "key.gtnhplanner.minimapZoomIn", "key.gtnhplanner.minimapZoomOut",
-            "key.gtnhplanner.minimapUp", "key.gtnhplanner.minimapDown", "key.gtnhplanner.minimapLeft",
-            "key.gtnhplanner.minimapRight", "key.gtnhplanner.minimapRecentre", "key.gtnhplanner.ar",
-            "key.gtnhplanner.link", "key.gtnhplanner.pinList", "key.gtnhplanner.taskShow");
+    private static final Set<String> neiplanner$PLAY = Set.of("key.neiflowchart.open",
+            "key.neiplanner.minimap", "key.neiplanner.minimapZoomIn", "key.neiplanner.minimapZoomOut",
+            "key.neiplanner.minimapUp", "key.neiplanner.minimapDown", "key.neiplanner.minimapLeft",
+            "key.neiplanner.minimapRight", "key.neiplanner.minimapRecentre", "key.neiplanner.ar",
+            "key.neiplanner.link", "key.neiplanner.pinList", "key.neiplanner.taskShow");
 
     /** This mod's keys that are only matched against a screen's key event or read from the keyboard. */
     @Unique
-    private static final Set<String> gtnhplanner$SCREEN = Set.of("key.gtnhplanner.rotate", "key.gtnhplanner.pickUp",
-            "key.gtnhplanner.remove", "key.gtnhplanner.focus", "key.gtnhplanner.labels");
+    private static final Set<String> neiplanner$SCREEN = Set.of("key.neiplanner.rotate", "key.neiplanner.pickUp",
+            "key.neiplanner.remove", "key.neiplanner.focus", "key.neiplanner.labels");
 
     @Shadow @Final private static Map<String, KeyMapping> ALL;
     @Shadow @Final private static Map<InputConstants.Key, KeyMapping> MAP;
@@ -47,22 +47,22 @@ public abstract class KeyMappingMixin {
     @WrapOperation(method = "<init>(Ljava/lang/String;Lcom/mojang/blaze3d/platform/InputConstants$Type;ILjava/lang/String;)V",
             at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
             require = 0)
-    private Object gtnhplanner$add(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
-        return gtnhplanner$file(map, at, value, put);
+    private Object neiplanner$add(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
+        return neiplanner$file(map, at, value, put);
     }
 
     @WrapOperation(method = "resetMapping",
             at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
             require = 0)
-    private static Object gtnhplanner$readd(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
-        return gtnhplanner$file(map, at, value, put);
+    private static Object neiplanner$readd(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
+        return neiplanner$file(map, at, value, put);
     }
 
     /** The constructor also files the mapping under its name, which must still happen. */
     @Unique
-    private static Object gtnhplanner$file(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
+    private static Object neiplanner$file(Map<Object, Object> map, Object at, Object value, Operation<Object> put) {
         if (at instanceof InputConstants.Key && value instanceof KeyMapping mapping
-                && (gtnhplanner$PLAY.contains(mapping.getName()) || gtnhplanner$SCREEN.contains(mapping.getName()))) {
+                && (neiplanner$PLAY.contains(mapping.getName()) || neiplanner$SCREEN.contains(mapping.getName()))) {
             return null;
         }
         return put.call(map, at, value);
@@ -70,8 +70,8 @@ public abstract class KeyMappingMixin {
 
     // At TAIL, so a mod that cancels click or set and tells every mapping itself (Visual Keyboard) is not doubled.
     @Inject(method = "click", at = @At("TAIL"))
-    private static void gtnhplanner$click(InputConstants.Key pressed, CallbackInfo ci) {
-        for (String name : gtnhplanner$PLAY) {
+    private static void neiplanner$click(InputConstants.Key pressed, CallbackInfo ci) {
+        for (String name : neiplanner$PLAY) {
             KeyMapping ours = ALL.get(name);
             if (ours == null || MAP.get(pressed) == ours) continue;
             KeyMappingMixin mine = (KeyMappingMixin) (Object) ours;
@@ -80,8 +80,8 @@ public abstract class KeyMappingMixin {
     }
 
     @Inject(method = "set", at = @At("TAIL"))
-    private static void gtnhplanner$set(InputConstants.Key changed, boolean down, CallbackInfo ci) {
-        for (String name : gtnhplanner$PLAY) {
+    private static void neiplanner$set(InputConstants.Key changed, boolean down, CallbackInfo ci) {
+        for (String name : neiplanner$PLAY) {
             KeyMapping ours = ALL.get(name);
             if (ours == null || MAP.get(changed) == ours) continue;
             if (((KeyMappingMixin) (Object) ours).key.equals(changed)) ours.setDown(down);

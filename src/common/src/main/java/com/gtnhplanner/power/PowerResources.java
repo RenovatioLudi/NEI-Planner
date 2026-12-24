@@ -13,8 +13,8 @@ import javax.annotation.Nullable;
  */
 public final class PowerResources {
 
-    public static final String RESOURCE_MAP = "/assets/gtnhplanner/power/resource-map.json";
-    public static final String MACHINE_ICONS = "/assets/gtnhplanner/power/machine-icons.json";
+    public static final String RESOURCE_MAP = "/assets/neiplanner/power/resource-map.json";
+    public static final String MACHINE_ICONS = "/assets/neiplanner/power/machine-icons.json";
 
     /** {@code kind} is "item" or "fluid". {@code dominantColor} is "#rrggbb" or null. */
     public static class Ref {

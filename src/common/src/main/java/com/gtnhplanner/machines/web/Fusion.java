@@ -195,7 +195,7 @@ public final class Fusion {
     private static synchronized Map<String, Double> snapshot() {
         if (snapshot != null) return snapshot;
         final Map<String, Double> out = new HashMap<>();
-        try (InputStream in = Fusion.class.getResourceAsStream("/assets/gtnhplanner/machines/fusion-startups.json")) {
+        try (InputStream in = Fusion.class.getResourceAsStream("/assets/neiplanner/machines/fusion-startups.json")) {
             if (in != null) {
                 final JsonObject recipes = new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8))
                     .getAsJsonObject()

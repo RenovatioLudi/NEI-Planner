@@ -88,7 +88,7 @@ final class SnapshotMaker {
                     com.gtnhplanner.power.FluidTank.is(n),
                     count,
                     card.foot(),
-                    m.drawsHe()));
+                    m.unit()));
         }
         final List<PlanSnapshot.Box> boxes = new ArrayList<>();
         for (final Drawer d : graph.getDrawers()) {
@@ -107,7 +107,7 @@ final class SnapshotMaker {
                     m.isPower(),
                     m.kind,
                     m.rate,
-                    m.isHe()));
+                    m.isPower() ? d.getResourceKey() : null));
         }
         final List<PlanSnapshot.Line> lines = new ArrayList<>(wires.size());
         for (final WireLayer.Wire w : wires) {

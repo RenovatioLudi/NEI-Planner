@@ -38,6 +38,7 @@ import com.gtnhplanner.data.flowchart.balancer.SolveService;
 import com.gtnhplanner.data.flowchart.balancer.SolverMessage;
 import com.gtnhplanner.data.flowchart.balancer.UpToReadout;
 import com.gtnhplanner.nei.NodeLookupContext;
+import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.ui.card.CardDefaults;
 import com.gtnhplanner.ui.card.CardFace;
 import com.gtnhplanner.ui.card.CardLayout;
@@ -244,7 +245,7 @@ public final class BoardSession {
     }
 
     public String rateKeyLabel() {
-        return energyView ? "EU" : rateUnit.suffix;
+        return energyView ? Fmt.energyName(Energy.Unit.EU) : rateUnit.suffix;
     }
 
     /** The rate key a step round its five settings: /t, /s, /min, /hr, then EU. */
@@ -258,10 +259,12 @@ public final class BoardSession {
 
     /**
      * What each unit through {@code p} cost {@code card} in EU (its draw over the port's flow), or NaN where that says
-     * nothing: an EU port, a non-recipe card, a steam machine (it burns steam), a port with nothing through it.
+     * nothing: an energy port, a non-recipe card, a steam machine (it burns steam), a card drawing no EU, HE or FE, a
+     * port with nothing through it.
      */
     public double euEach(final CardModel card, final CardModel.PortView p) {
-        if (p.isPower() || card.power != null || card.steam()) return Double.NaN;
+        if (p.isPower() || card.power != null || card.steam() || !card.unit()
+            .electric()) return Double.NaN;
         return Fmt.euEach(averagePower(card), p.perSecond());
     }
 
@@ -2041,7 +2044,7 @@ public final class BoardSession {
         com.gtnhplanner.ui.popup.Popup.open(
             panel,
             com.gtnhplanner.ui.popup.PickList.popup(
-                "gtnhplanner_delete",
+                "neiplanner_delete",
                 leave ? "Leave '" + name + "'?" : "Delete '" + name + "' for good?",
                 rows,
                 false,
@@ -2050,22 +2053,18 @@ public final class BoardSession {
             y);
     }
 
-    /** How the board shows power: EU/t, or amps at each card's tier. */
-    public enum PowerKey {
-        EU,
-        AMPS
-    }
-
-    private PowerKey powerKey = PlannerSettings.powerAsAmps() ? PowerKey.AMPS : PowerKey.EU;
     private boolean peakPower = PlannerSettings.peakPower();
 
-    public PowerKey powerKey() {
-        return powerKey;
+    /** How the board shows power. */
+    public Fmt.PowerKey powerKey() {
+        return PlannerSettings.powerKey();
     }
 
-    public void togglePowerKey() {
-        powerKey = powerKey == PowerKey.EU ? PowerKey.AMPS : PowerKey.EU;
-        PlannerSettings.setPowerAsAmps(powerKey == PowerKey.AMPS);
+    public void stepPowerKey(final int step) {
+        final Fmt.PowerKey[] keys = Fmt.PowerKey.values();
+        PlannerSettings.setPowerKey(keys[Math.floorMod(powerKey().ordinal() + step, keys.length)]);
+        // The notices say rates, and are only built when the plan changes.
+        notices = buildNotices(models);
     }
 
     /** Peak counts every machine running at once (whole machines); average uses the solved fraction. */
@@ -2266,6 +2265,20 @@ public final class BoardSession {
         return hostId;
     }
 
+    /**
+     * A change to a card's machine. When it changes what a port holds (another mod's container setting), the wires,
+     * drawers and rates on the card follow, as they do for a power card's settings.
+     */
+    private void keepingWires(final Node node, final Runnable change) {
+        final List<String> ins = keys(node.inputs), outs = keys(node.outputs);
+        change.run();
+        final List<String> nowIns = keys(node.inputs), nowOuts = keys(node.outputs);
+        if (ins.equals(nowIns) && outs.equals(nowOuts)) return;
+        followPorts(node, ins, outs);
+        followRates(node.targetOutputRates, outs, nowOuts);
+        followRates(node.targetInputRates, ins, nowIns);
+    }
+
     /** Gives every section the host's machine and its machine settings; each keeps its own recipe's. */
     private void copyMachineSettings(final Node host, final List<UUID> sections) {
         CardDefaults.followMachine(host);
@@ -2273,10 +2286,13 @@ public final class BoardSession {
             final Node n = graph.nodes.get(s);
             if (n == null || n == host) continue;
             n.machineName = host.machineName;
-            for (final Map.Entry<String, Object> e : host.machineConfig.settings.entrySet()) {
-                if (!RECIPE_SETTINGS.contains(e.getKey())) n.machineConfig.settings.put(e.getKey(), e.getValue());
-            }
-            CardDefaults.followMachine(n);
+            keepingWires(n, () -> {
+                for (final Map.Entry<String, Object> e : host.machineConfig.settings.entrySet()) {
+                    if (!RECIPE_SETTINGS.contains(e.getKey()))
+                        n.machineConfig.settings.put(e.getKey(), e.getValue());
+                }
+                CardDefaults.followMachine(n);
+            });
         }
     }
 
@@ -2472,9 +2488,11 @@ public final class BoardSession {
         if (value instanceof final Boolean on) (on ? Sfx.TOGGLE_ON : Sfx.TOGGLE_OFF).play();
         else Sfx.ADJUST.play();
         edit(() -> {
-            if (value instanceof final Boolean b) node.machineConfig.setBoolean(key, b);
-            else if (value instanceof final Integer i) node.machineConfig.setInt(key, i);
-            else node.machineConfig.setString(key, String.valueOf(value));
+            keepingWires(node, () -> {
+                if (value instanceof final Boolean b) node.machineConfig.setBoolean(key, b);
+                else if (value instanceof final Integer i) node.machineConfig.setInt(key, i);
+                else node.machineConfig.setString(key, String.valueOf(value));
+            });
             syncShared(node);
         });
     }
@@ -2483,8 +2501,10 @@ public final class BoardSession {
     public void setSettings(final Node node, final java.util.Map<String, String> values) {
         Sfx.ADJUST.play();
         edit(() -> {
-            for (final java.util.Map.Entry<String, String> e : values.entrySet())
-                node.machineConfig.setString(e.getKey(), e.getValue());
+            keepingWires(node, () -> {
+                for (final java.util.Map.Entry<String, String> e : values.entrySet())
+                    node.machineConfig.setString(e.getKey(), e.getValue());
+            });
             syncShared(node);
         });
     }
@@ -2939,22 +2959,47 @@ public final class BoardSession {
 
     /**
      * One card in the overview's machine list. {@code steamPerSecond}: the steam it burns, L/s, peak or average
-     * as the power is; NaN for a machine that burns none.
+     * as the power is; NaN for a machine that burns none. {@code takenPerSecond} and {@code givenPerSecond}: the
+     * mana, source or flux it takes and puts out ({@link CardModel#amountPerSecond}), 0 on a machine of another unit.
      */
     public record MachineLine(UUID nodeId, String name, ItemStack stack, double machines, boolean pinned, String tier,
         int amps, boolean multiblock, boolean gregtech, double euPerTick, boolean tooLow, double madeEuPerTick,
-        PinRule rule, double set, double runs, @Nullable UpToReadout upTo, double steamPerSecond, boolean he) {}
+        PinRule rule, double set, double runs, @Nullable UpToReadout upTo, double steamPerSecond, Energy.Unit unit,
+        double takenPerSecond, double givenPerSecond) {}
 
     /**
      * The overview, Factory Flow's resources column: per resource what the plan needs from outside (deficit), what it
-     * gives out (surplus) and what it makes and uses itself (internal); its power; one line per card to build. NTM's
-     * machines draw HE, summed apart from EU.
+     * gives out (surplus) and what it makes and uses itself (internal); its power, summed apart for each unit (NTM's
+     * machines draw HE, a mod's FE or SU); one line per card to build.
      */
-    public record Totals(List<TotalLine> inputs, List<TotalLine> outputs, List<TotalLine> internal, double euPerTick,
-        List<MachineLine> machines, double euMade, double euAverage, double hePerTick, double heAverage,
-        double heMade) {
+    public record Totals(List<TotalLine> inputs, List<TotalLine> outputs, List<TotalLine> internal,
+        List<MachineLine> machines, Map<Energy.Unit, Power> power) {
 
-        static final Totals EMPTY = new Totals(List.of(), List.of(), List.of(), 0, List.of(), 0, 0, 0, 0, 0);
+        static final Totals EMPTY = new Totals(List.of(), List.of(), List.of(), List.of(), Map.of());
+
+        public Power power(final Energy.Unit unit) {
+            return power.getOrDefault(unit, Power.NONE);
+        }
+
+        /** Each unit's draw a tick. */
+        public Map<Energy.Unit, Double> drawn() {
+            final Map<Energy.Unit, Double> drawn = new java.util.EnumMap<>(Energy.Unit.class);
+            power.forEach((unit, p) -> drawn.put(unit, p.drawn()));
+            return drawn;
+        }
+    }
+
+    /**
+     * One unit's power a tick over the plan: what the machines draw, what they draw on average whatever the peak switch
+     * says, and what the generators make.
+     */
+    public record Power(double drawn, double average, double made) {
+
+        static final Power NONE = new Power(0, 0, 0);
+
+        Power plus(final Power other) {
+            return new Power(drawn + other.drawn, average + other.average, made + other.made);
+        }
     }
 
     private Totals totals = Totals.EMPTY;
@@ -3004,7 +3049,7 @@ public final class BoardSession {
         final Map<String, Look> looks = new HashMap<>();
         // The resources an unwired port takes or makes: listed at 0 when nothing else lists them, so they can be set.
         final Set<String> openIn = new java.util.LinkedHashSet<>(), openOut = new java.util.LinkedHashSet<>();
-        double eu = 0, euMade = 0, euAverage = 0, he = 0, heAverage = 0, heMade = 0;
+        final Map<Energy.Unit, Power> power = new java.util.EnumMap<>(Energy.Unit.class);
         final List<CardModel> counted = new ArrayList<>();
         for (final CardModel card : cards.values()) {
             // A custom rate card is the plan's edge, as a drawer is: what it supplies comes in from outside (an input)
@@ -3024,15 +3069,10 @@ public final class BoardSession {
                 if (key.equals(p.key())) looks.putIfAbsent(key, new Look(p.name(), p.item(), p.fluid()));
                 if (!p.wired()) openIn.add(key);
             }
-            if (card.drawsHe()) {
-                he += power(card);
-                if (card.power == null) heAverage += averagePower(card);
-                heMade += card.madeEuPerTick();
-            } else {
-                eu += power(card);
-                if (card.power == null) euAverage += averagePower(card);
-                euMade += card.madeEuPerTick();
-            }
+            power.merge(
+                card.unit(),
+                new Power(power(card), card.power == null ? averagePower(card) : 0, card.madeEuPerTick()),
+                Power::plus);
         }
         // Every machine, at zero too, whatever its rule (a fluid tank is free and instant, an empty crop farm plants
         // nothing: nothing to build). A shared
@@ -3048,13 +3088,15 @@ public final class BoardSession {
                 .findFirst()
                 .orElse(recipes.get(0));
             final PinRule rule = rule(card.node);
-            double built = 0, made = 0;
+            double built = 0, made = 0, taken = 0, given = 0;
             boolean tooLow = false;
             final double[] steamTicks = new double[recipes.size()], steamRuns = new double[recipes.size()];
             for (int i = 0; i < recipes.size(); i++) {
                 final CardModel c = recipes.get(i);
                 built += c.machines;
                 made += c.madeEuPerTick();
+                taken += c.amountPerSecond(false);
+                given += c.amountPerSecond(true);
                 tooLow |= c.tierTooLow();
                 steamTicks[i] = c.steam() ? c.steamPerTick : 0;
                 steamRuns[i] = c.machines;
@@ -3082,7 +3124,9 @@ public final class BoardSession {
                     runs,
                     readout,
                     RailTotals.steamPerSecond(steamTicks, steamRuns, peakPower),
-                    card.drawsHe()));
+                    card.unit(),
+                    taken,
+                    given));
         }
         // What trash voids leaves the plan without being an output of it.
         final Map<String, Double> trashed = new HashMap<>();
@@ -3115,7 +3159,7 @@ public final class BoardSession {
         })
             .thenComparing(m -> -m.euPerTick())
             .thenComparing(MachineLine::name));
-        return new Totals(in, out, internal, eu, machines, euMade, euAverage, he, heAverage, heMade);
+        return new Totals(in, out, internal, machines, power);
     }
 
     private static TotalLine line(final String key, final Look look, final double amount) {
@@ -3287,8 +3331,7 @@ public final class BoardSession {
 
     private static String pinRate(final String key, final double perSecond, final boolean fluid,
         final Fmt.RateUnit unit) {
-        return Resources.isPower(key) ? Fmt.compact(perSecond / 20) + com.gtnhplanner.power.Energy.unit(key)
-            : Fmt.rate(perSecond, unit, fluid);
+        return Fmt.flow(perSecond, key, unit, fluid);
     }
 
     /** Whether a leftover is split by hand rather than left where the solver puts it. */
@@ -3674,7 +3717,7 @@ public final class BoardSession {
         }
     }
 
-    /** Writes the open plan to a file in gtnhplanner/exports, which Open plan file lists. */
+    /** Writes the open plan to a file in neiplanner/exports, which Open plan file lists. */
     public void exportPlanFile() {
         final String json;
         try {
@@ -3698,7 +3741,7 @@ public final class BoardSession {
             Sfx.DENY.play();
             return;
         }
-        flash(Severity.INFO, "Saved gtnhplanner/exports/" + file.getName());
+        flash(Severity.INFO, "Saved neiplanner/exports/" + file.getName());
     }
 
     /** A plan's name as a file name: what no file system takes left out, never empty. */
@@ -3853,20 +3896,24 @@ public final class BoardSession {
         final Object[] a = note.args();
         final String what = String.valueOf(a[1]);
         boolean fluid = false;
+        String key = null;
         final CardModel card = a.length > 4 && a[4] instanceof final UUID id ? cards.get(id) : null;
         if (card != null) for (final CardModel.PortView p : card.outputs) if (p.name()
-            .equals(what)) fluid = p.isFluid();
+            .equals(what)) {
+                fluid = p.isFluid();
+                key = p.key();
+            }
         final double made = a[2] instanceof final Number n ? n.doubleValue() : 0;
         final double target = a[3] instanceof final Number n ? n.doubleValue() : 0;
         return new Notice(
             Severity.WARN,
             "The " + named(note).args()[0]
                 + " makes "
-                + Fmt.rate(made, rateUnit, fluid)
+                + Fmt.rate(made, rateUnit, fluid, key)
                 + " of "
                 + what
                 + ", more than its "
-                + Fmt.rate(target, rateUnit, fluid)
+                + Fmt.rate(target, rateUnit, fluid, key)
                 + " target, because another of its outputs needs more",
             idsIn(note));
     }

@@ -102,9 +102,9 @@ public final class GroupPaint {
         final int h = summaryHeight(s.rows());
         Hyb.rect(0, 0, SUM_W, h, CardPaint.SURFACE);
         strip(g, SUM_W, machinesText(s.machines()), false, false, keyHot, editing);
+        final String power = Fmt.powers(s.power(), "  ");
         final String line = (s.machines() > 0 ? machinesText(s.machines()) : "No machines")
-            + (s.euPerTick() > 0 ? "  " + Fmt.power(s.euPerTick()) + " EU/t" : "")
-            + (s.hePerTick() > 0 ? "  " + Fmt.power(s.hePerTick()) + " HE/t" : "");
+            + (power.isEmpty() ? "" : "  " + power);
         Hyb.text(line, TEXT, STRIP + 1 + (LINE - 6) / 2f, 0.75f, Hyb.MUTED);
         final int top = STRIP + 1 + LINE;
         if (s.inputs()
@@ -141,8 +141,6 @@ public final class GroupPaint {
 
     /** A flow's rate as the overview prints it: EU in EU/t, the rest in the board's unit. */
     public static String rate(final GroupSummary.Flow f, final Fmt.RateUnit unit) {
-        if (com.gtnhplanner.ui.Resources.isPower(f.key()))
-            return Fmt.power(f.perSecond() / 20) + com.gtnhplanner.power.Energy.unit(f.key());
-        return Fmt.rate(f.perSecond(), unit, f.fluid() != null);
+        return Fmt.flow(f.perSecond(), f.key(), unit, f.fluid() != null);
     }
 }

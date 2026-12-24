@@ -6,6 +6,7 @@ import com.gtnhplanner.data.effect.EffectResult;
 import com.gtnhplanner.data.flowchart.Node;
 import com.gtnhplanner.data.provider.GTKeys;
 import com.gtnhplanner.ui.popup.Tip;
+import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.ui.theme.Fmt;
 import com.gtnhplanner.ui.theme.Hyb;
 
@@ -140,7 +141,7 @@ final class PowerPanel {
             Tip.TITLE,
             amps(f.amps()) + " ×",
             "@" + f.tier(),
-            "= " + Fmt.power(f.volt() * f.amps()) + " EU/t");
+            "= " + Fmt.power(f.volt() * f.amps(), Energy.Unit.EU) + Fmt.powerUnit(Energy.Unit.EU));
         final int hatchAmps = f.amps() == 1 ? 1 : 2;
         final String hatches = Fmt.compact((double) f.amps() / hatchAmps), each = "(" + hatchAmps + "A each)";
         final String noun = f.amps() <= hatchAmps ? "hatch" : "hatches";
@@ -155,7 +156,8 @@ final class PowerPanel {
         final String[][] stats = { { "Overclocks", overclockText(f) },
             { "Parallels", Integer.toString(now.parallels()) }, { "Time / recipe", seconds(now.duration()) },
             { "Recipes / second", Fmt.compact(now.runsPerSecond()) },
-            { "EU / recipe", Fmt.power(now.eut() * now.duration()) }, { "Draw", Fmt.power(now.eut()) + " EU/t" } };
+            { Fmt.energyName(Energy.Unit.EU) + " / recipe", Fmt.power(now.eut() * now.duration(), Energy.Unit.EU) },
+            { "Draw", Fmt.power(now.eut(), Energy.Unit.EU) + Fmt.powerUnit(Energy.Unit.EU) } };
         final int colW = (cw - 12) / 2;
         for (int i = 0; i < stats.length; i++) {
             final int cx = left + (i % 2) * (colW + 12), cy = ty + (i / 2) * 11;
@@ -192,9 +194,9 @@ final class PowerPanel {
                 ty,
                 cw - 2 * (boxW + 4),
                 "Draw",
-                "EU/t",
-                Fmt.power(now.eut()),
-                Fmt.power(next.eut()));
+                Fmt.powerUnit(Energy.Unit.EU).trim(),
+                Fmt.power(now.eut(), Energy.Unit.EU),
+                Fmt.power(next.eut(), Energy.Unit.EU));
             ty += 30;
             scale(f, left, ty, cw);
             ty += 44;
@@ -202,7 +204,7 @@ final class PowerPanel {
         Hyb.rect(left, ty, cw, 1, Tip.RULE);
         ty += 5;
         Hyb.text("Demand for this card", left, ty, Tip.SUBTLE);
-        Hyb.textRight(Fmt.power(f.demand()) + " EU/t", right, ty, Tip.TITLE);
+        Hyb.textRight(Fmt.power(f.demand(), Energy.Unit.EU) + Fmt.powerUnit(Energy.Unit.EU), right, ty, Tip.TITLE);
         Hyb.text(
             f.shared() ? "All recipes, across the required machines." : "Across the required machines.",
             left,

@@ -18,7 +18,7 @@ import org.slf4j.Logger;
  */
 public final class GtnhPlanner {
 
-    public static final String MODID = "gtnhplanner";
+    public static final String MODID = "neiplanner";
     public static final Logger LOG = LogUtils.getLogger();
 
     public static final String KEY_OPEN = "key.neiflowchart.open";
@@ -37,10 +37,10 @@ public final class GtnhPlanner {
 
     public static void onClientStarted() {
         Config.synchronizeConfiguration(Platform.configDir()
-            .resolve("gtnhplanner.properties")
+            .resolve("neiplanner.properties")
             .toFile());
         if (!Platform.hasViewer()) {
-            LOG.warn("GTNH Planner needs JEI or NEI Rewrite to read recipes; it stays off");
+            LOG.warn("NEI Planner needs JEI or NEI Rewrite to read recipes; it stays off");
             return;
         }
         Compat.init();
@@ -142,7 +142,7 @@ public final class GtnhPlanner {
     /** Without a viewer no plan is loaded, so none can be saved over; the key only says why nothing opens. */
     private static void sayViewerMissing() {
         if (open == null) return;
-        while (open.consumeClick()) say("GTNH Planner needs JEI or NEI Rewrite.");
+        while (open.consumeClick()) say("NEI Planner needs JEI or NEI Rewrite.");
     }
 
     private static void say(final String text) {

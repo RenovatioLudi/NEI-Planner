@@ -291,20 +291,17 @@ final class SpareBar {
 
     /** What a place carries at a share, a second (or in the plan's unit), litres for fluids: for tooltips. */
     static String rate(final BoardSession.SpareBearer b, final double share, final Fmt.RateUnit unit) {
-        return amount(b, share, unit)
-            + (Resources.isPower(b.resourceKey()) ? com.gtnhplanner.power.Energy.unit(b.resourceKey())
-                : (b.isFluid() ? " L" : "") + unit.suffix);
+        return amount(b, share, unit) + Fmt.flowUnit(b.resourceKey(), unit, b.isFluid());
     }
 
     /** The number a place carries at a share: in the plan's rate unit, or EU/t for power. */
     static String amount(final BoardSession.SpareBearer b, final double share, final Fmt.RateUnit unit) {
-        return Fmt
-            .compact(Resources.isPower(b.resourceKey()) ? share * b.max() / 20 : share * b.max() * unit.perSecond);
+        return Fmt.compact(Fmt.shown(share * b.max(), b.resourceKey(), unit));
     }
 
     /** What follows the number on a line: " EU/t" for power; nothing else (litres go without saying). */
     static String suffix(final BoardSession.SpareBearer b) {
-        return Resources.isPower(b.resourceKey()) ? com.gtnhplanner.power.Energy.unit(b.resourceKey()) : "";
+        return Resources.isDraw(b.resourceKey()) ? Fmt.flowUnit(b.resourceKey(), Fmt.RateUnit.TICK, false) : "";
     }
 
     static void icon(final BoardSession.SpareBearer b, final float x, final float y, final int size, final float z) {

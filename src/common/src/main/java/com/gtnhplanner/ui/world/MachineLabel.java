@@ -44,8 +44,13 @@ public final class MachineLabel {
      */
     private static final java.util.Map<PlanSnapshot.Card, Layout[]> MEASURED = new java.util.IdentityHashMap<>();
 
+    private static Fmt.PowerKey measuredIn;
+
     private static Layout layout(final PlanSnapshot.Card c, final int nth) {
-        if (MEASURED.size() > 2048) MEASURED.clear();
+        // A label's words hold its unit: measure again when the power key changes.
+        final Fmt.PowerKey key = com.gtnhplanner.ui.PlannerSettings.powerKey();
+        if (MEASURED.size() > 2048 || key != measuredIn) MEASURED.clear();
+        measuredIn = key;
         final int of = (int) Math.ceil(c.builds() - 1e-9);
         final int slot = of > 1 && nth > 0 ? Math.min(nth, 64) : 0;
         final Layout[] known = MEASURED.computeIfAbsent(c, k -> new Layout[65]);
@@ -60,7 +65,7 @@ public final class MachineLabel {
         final String count = nth > 0 ? nth + "/" + of : "×" + Fmt.machines(c.builds());
         final boolean makes = c.madeEuPerTick() > 0;
         final double eu = makes ? c.madeEuPerTick() : c.euPerTick();
-        final String power = eu > 0 ? (makes ? "+" : "") + Fmt.power(eu) + (c.he() ? " HE/t" : " EU/t") : "";
+        final String power = eu > 0 ? (makes ? "+" : "") + Fmt.power(eu, c.unit()) + Fmt.powerUnit(c.unit()) : "";
         final String amps = c.amps() > 1 ? c.amps() + "A" : null;
         final int tierW = c.tier()
             .isEmpty() ? 0 : Hyb.tierTagWidth(c.tier(), amps);

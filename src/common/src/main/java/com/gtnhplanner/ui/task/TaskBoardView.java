@@ -815,7 +815,7 @@ public final class TaskBoardView extends Widget<TaskBoardView> implements Intera
         }));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_menu", null, rows, false, 120),
+            PickList.popup("neiplanner_task_menu", null, rows, false, 120),
             getContext().getAbsMouseX(),
             getContext().getAbsMouseY());
     }

@@ -510,7 +510,7 @@ public final class DrawerCard extends Widget<DrawerCard> implements Interactable
                             () -> session.deleteDrawer(drawer)));
                     Popup.open(
                         session.panel(),
-                        PickList.popup("gtnhplanner_drawer", null, rows, false, 120),
+                        PickList.popup("neiplanner_drawer", null, rows, false, 120),
                         getContext().getAbsMouseX(),
                         getContext().getAbsMouseY());
                     return Result.SUCCESS;
@@ -591,7 +591,7 @@ public final class DrawerCard extends Widget<DrawerCard> implements Interactable
         final int screenX, final int screenY) {
         Popup.open(
             panel,
-            PickList.popup("gtnhplanner_rule", null, ruleRows(session, model), false, 110),
+            PickList.popup("neiplanner_rule", null, ruleRows(session, model), false, 110),
             screenX,
             screenY);
     }

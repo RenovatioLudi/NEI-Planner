@@ -10,7 +10,7 @@ authors="${mod_authors}"
 # Client only: a server without it is still compatible.
 displayTest="IGNORE_ALL_VERSION"
 description='''
-A client-side quality of life mod ported from GT New Horizons.
+A client-side factory planner for JEI and NEI Rewrite, based on GTNH Planner.
 '''
 
 [[dependencies.${mod_id}]]

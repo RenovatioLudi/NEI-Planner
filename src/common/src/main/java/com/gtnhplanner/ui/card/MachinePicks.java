@@ -64,7 +64,7 @@ public final class MachinePicks {
     }
 
     private static File file() {
-        return new File(Minecraft.getMinecraft().mcDataDir, "config/gtnhplanner-machine-picks.properties");
+        return new File(Minecraft.getMinecraft().mcDataDir, "config/neiplanner-machine-picks.properties");
     }
 
     private static Properties load() {
@@ -86,7 +86,7 @@ public final class MachinePicks {
         final File f = file(), dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) return;
         try (Writer out = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
-            picks.store(out, "GTNH Planner: the machine last picked for each NEI recipe tab");
+            picks.store(out, "NEI Planner: the machine last picked for each NEI recipe tab");
         } catch (final IOException e) {
             GtnhPlanner.LOG.warn("Could not write {}", f, e);
         }

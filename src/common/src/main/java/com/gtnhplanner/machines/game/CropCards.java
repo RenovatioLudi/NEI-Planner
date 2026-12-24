@@ -13,7 +13,7 @@ public final class CropCards {
 
     private CropCards() {}
 
-    public static final RecipeProperty<String> CROP_ID = RecipeProperty.<String>builder("gtnhplanner.crop.id", "")
+    public static final RecipeProperty<String> CROP_ID = RecipeProperty.<String>builder("neiplanner.crop.id", "")
         .build();
     public static final String FARM_UNITS = "FARM UNITS";
 

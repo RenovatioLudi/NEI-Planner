@@ -29,7 +29,7 @@ public final class Parallel {
 
     private static final ForkJoinPool POOL = new ForkJoinPool(THREADS, pool -> {
         final ForkJoinWorkerThread t = ForkJoinPool.defaultForkJoinWorkerThreadFactory.newThread(pool);
-        t.setName("GTNH Planner solver worker " + t.getPoolIndex());
+        t.setName("NEI Planner solver worker " + t.getPoolIndex());
         t.setDaemon(true);
         return t;
     }, null, false);

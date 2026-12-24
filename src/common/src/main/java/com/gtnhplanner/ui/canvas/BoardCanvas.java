@@ -1719,7 +1719,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         return List.of(
             com.gtnhplanner.ui.Resources.name(wire.resource()),
             "§7" + (wire.perSecond() > 0
-                ? com.gtnhplanner.ui.theme.Fmt.rate(wire.perSecond(), session.rateUnit(), fluid)
+                ? com.gtnhplanner.ui.theme.Fmt.rate(wire.perSecond(), session.rateUnit(), fluid, wire.resource())
                 : "nothing flows yet"),
             "§8Right click: add a drawer here, or delete it",
             "§8Double-click: pin a dot to steer it");
@@ -2106,9 +2106,8 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
 
     /** What a place carries at a share of its leftover, in the plan's unit. */
     private String spareRate(final com.gtnhplanner.ui.BoardSession.SpareBearer b, final double share) {
-        return com.gtnhplanner.ui.theme.Fmt.compact(share * b.max() * session.rateUnit().perSecond)
-            + (b.isFluid() ? " L" : "")
-            + session.rateUnit().suffix;
+        return com.gtnhplanner.ui.theme.Fmt
+            .rate(share * b.max(), session.rateUnit(), b.isFluid(), b.resourceKey());
     }
 
     // endregion
@@ -2321,7 +2320,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
                 .rowY(Math.max(0, card.sectionOf(drag.nodeId())), drag.output(), drag.port());
         Popup.open(
             getPanel(),
-            PickList.popup("gtnhplanner_rule", null, rows, false, 110),
+            PickList.popup("neiplanner_rule", null, rows, false, 110),
             screenX(n.x + CardLayout.keyX(drag.output())),
             screenY(n.y + CardLayout.ctrlY(rowY) + CardLayout.CTRL_H) + 2);
     }
@@ -2388,7 +2387,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         Popup.open(
             getPanel(),
             PickList.popup(
-                "gtnhplanner_none",
+                "neiplanner_none",
                 null,
                 List.of(new PickList.Entry(stack, none, "", Hyb.MUTED, false, () -> {})),
                 false,
@@ -2662,10 +2661,8 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         final com.gtnhplanner.ui.theme.Fmt.RateUnit unit = session.rateUnit();
         final double takes = !p.wired() ? p.perSecond() : p.extra();
         final Double set = session.portTarget(model.node, output, portDrag.port());
-        final String suffix = p.isPower() ? com.gtnhplanner.power.Energy.unit(p.key())
-            : (p.isFluid() ? " L" : "") + unit.suffix;
-        final String number = p.isPower() ? com.gtnhplanner.ui.theme.Fmt.power(takes / 20)
-            : com.gtnhplanner.ui.theme.Fmt.compact(takes * unit.perSecond);
+        final String suffix = com.gtnhplanner.ui.theme.Fmt.flowUnit(p.key(), unit, p.isFluid());
+        final String number = com.gtnhplanner.ui.theme.Fmt.compact(com.gtnhplanner.ui.theme.Fmt.shown(takes, p.key(), unit));
         final int ink = takes <= 0 ? com.gtnhplanner.ui.drawer.DrawerPaint.IDLE_INK
             : Hyb.mix(com.gtnhplanner.ui.drawer.DrawerPaint.tint(kind), Hyb.INK, 0.75f);
         com.gtnhplanner.compat.gl.GL11.glPushMatrix();
@@ -2723,7 +2720,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
                 false,
                 () -> session
                     .addDrawer(Drawer.Kind.SOURCE, key, label, wx - DrawerCard.W / 2, wy - DrawerCard.ANCHOR_Y)));
-        Popup.open(getPanel(), PickList.popup("gtnhplanner_drop", null, rows, false, 150), screenX, screenY);
+        Popup.open(getPanel(), PickList.popup("neiplanner_drop", null, rows, false, 150), screenX, screenY);
     }
 
     // region Show me
@@ -2987,7 +2984,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
 
     private static final java.util.concurrent.ExecutorService ARRANGER = java.util.concurrent.Executors
         .newSingleThreadExecutor(r -> {
-            final Thread t = new Thread(r, "GTNH Planner arrange");
+            final Thread t = new Thread(r, "NEI Planner arrange");
             t.setDaemon(true);
             return t;
         });
@@ -3347,7 +3344,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         }
         Popup.open(
             getPanel(),
-            PickList.popup("gtnhplanner_wire", null, rows, false, 220),
+            PickList.popup("neiplanner_wire", null, rows, false, 220),
             getContext().getAbsMouseX(),
             getContext().getAbsMouseY());
         return true;
@@ -3390,7 +3387,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         rows.add(
             PickList.Entry
                 .of("Add arrow", () -> session.addDrawing(com.gtnhplanner.data.flowchart.Note.ARROW, wx, wy)));
-        Popup.open(getPanel(), PickList.popup("gtnhplanner_board_menu", null, rows, false, 140), sx, sy);
+        Popup.open(getPanel(), PickList.popup("neiplanner_board_menu", null, rows, false, 140), sx, sy);
     }
 
     @Override
@@ -3426,10 +3423,12 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
     /** Starts typing into a drawer's rate box, in the board's unit; empty clears its rule. */
     public void editDrawerRate(final com.gtnhplanner.ui.drawer.DrawerModel m) {
         final com.gtnhplanner.ui.theme.Fmt.RateUnit unit = session.rateUnit();
+        // The box's unit as it opens: the power key can change while it is open.
+        final double perShown = m.shown(1, unit);
         edit.start(
             drawerEditKey(m.drawer.getId()),
             m.rule == Drawer.Rule.ANY ? 0 : m.shown(m.target, unit),
-            v -> session.setDrawerRate(m.drawer, v / m.shown(1, unit)));
+            v -> session.setDrawerRate(m.drawer, v / perShown));
         getContext().focus(this);
     }
 

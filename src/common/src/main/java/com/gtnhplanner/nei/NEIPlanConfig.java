@@ -7,7 +7,7 @@ public final class NEIPlanConfig {
 
     public static class ConfigItemColumns {
 
-        public static String KEY = "gtnhplanner.item_columns";
+        public static String KEY = "neiplanner.item_columns";
         public static int min = 6;
         public static int max = Integer.MAX_VALUE;
         public static int defVal = 9;
@@ -15,23 +15,23 @@ public final class NEIPlanConfig {
 
     public static class ConfigBurnableOverride {
 
-        public static String KEY = "gtnhplanner.burnable_override";
+        public static String KEY = "neiplanner.burnable_override";
         public static int OFF = 0;
         public static int ON = 1;
     }
 
     public static class ConfigUndoKey {
 
-        public static String KEY = "gtnhplanner.undo";
+        public static String KEY = "neiplanner.undo";
     }
 
     public static class ConfigRedoKey {
 
-        public static String KEY = "gtnhplanner.redo";
+        public static String KEY = "neiplanner.redo";
     }
 
     public static class ConfigRedoAltKey {
 
-        public static String KEY = "gtnhplanner.redo_alt";
+        public static String KEY = "neiplanner.redo_alt";
     }
 }

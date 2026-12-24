@@ -28,10 +28,10 @@ public final class CleanCardView {
     private static List<PlanSnapshot.Flow> inputs(final PlanSnapshot.Card c) {
         final List<PlanSnapshot.Flow> rows = new ArrayList<>(c.inputs());
         boolean power = false;
-        for (final PlanSnapshot.Flow f : c.inputs()) power |= f.power();
+        for (final PlanSnapshot.Flow f : c.inputs()) power |= c.unit().key.equals(f.key());
         if (!power && c.euPerTick() > 0)
             rows.add(new PlanSnapshot.Flow("Power", null, null, true, c.euPerTick() * 20,
-                c.he() ? com.gtnhplanner.power.Energy.HE_KEY : com.gtnhplanner.power.Energy.KEY));
+                c.unit().key));
         return rows;
     }
 
@@ -134,8 +134,7 @@ public final class CleanCardView {
         CardPaint.icon(f.item(), f.fluid(), f.power(), output, y, 0);
         CardPaint.flowWords(
             f.perSecond(),
-            f.power(),
-            com.gtnhplanner.power.Energy.HE_KEY.equals(f.key()),
+            f.key(),
             f.fluid() != null,
             f.name(),
             unit,

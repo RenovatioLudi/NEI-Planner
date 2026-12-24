@@ -88,7 +88,7 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
 
     private static final int ABOUT_LINE = 8, INTRO_LINE = 10;
     /** The settings box's panel, found again to centre it when the planner's size changes. */
-    private static final String PANEL = "gtnhplanner_settings_panel";
+    private static final String PANEL = "neiplanner_settings_panel";
     // The controls, right-aligned in their row.
     private static final int RIGHT = W - 10, SWITCH_W = 22, SWITCH_H = 12, CHOICE_H = 16, TRACK_W = 96, VALUE_W = 30,
         SCREEN_W = 28, SCREEN_H = 18, CLOSE = 14;

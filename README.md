@@ -1,15 +1,15 @@
-# GTNH Planner
+# NEI Planner
 
-A port of [GTNH Planner](https://github.com/jackwrichards/gtnh-planner-mod) by jackwrichards, a factory planner you use
-inside the game. It follows release 0.2.0-beta.3 of the GT New Horizons mod and runs on Minecraft 1.20.1 (Forge,
-Fabric) and on 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). It is client side only and isn't affiliated with
-the GTNH team.
+A factory planner you use inside the game, for JEI and NEI Rewrite. It's a port of
+[GTNH Planner](https://github.com/jackwrichards/gtnh-planner-mod) by jackwrichards, following release 0.2.0-beta.3 of
+the GT New Horizons mod, and runs on Minecraft 1.20.1 (Forge, Fabric) and on 1.21.1, 26.1.2, 26.2, 26.3 and 26.4
+(NeoForge, Fabric). It is client side only and isn't affiliated with the GTNH team.
 
 It needs JEI or NEI Rewrite to read recipes. On 26.4, NeoForge must be 26.4.0.9-beta or newer.
 
 ## Using it
 
-Press F8 in a world to open the planner. You can change the key under Controls > GTNH Planner.
+Press F8 in a world to open the planner. You can change the key under Controls > NEI Planner.
 
 Recipe pages get a small plan button that puts the recipe on a board; while the planner is open, the recipe's + button
 does the same. Then set the rate you want, or how many machines you have, and the planner works out the rest. With NEI
@@ -19,6 +19,10 @@ plan button either: open the planner first and use + on the recipe page.
 The key next to redo, which reads Auto at first, picks how the planner counts machines, as in PlanNH. Auto allows
 fractions of a machine. Out and In count whole machines, meeting the outputs you ask for or using up the inputs you
 connect, and they ignore rates set on drawers. Off shows the counts you set.
+
+The power key, which reads EU/t at first, switches between EU/t, amps at each machine's tier, FE/t and AE/t. FE and
+AE convert at the mods' default rates (1 EU is 4 FE, 5 HE are 1 FE, 1 AE is 2 FE), so a changed config won't show.
+The custom rate card's dial and the generator cards' own descriptions and readings stay in EU and HE.
 
 Plans are saved where NEI kept them: per world under `saves/NEI/local/`, and per server under `saves/NEI/remote/`.
 
@@ -48,6 +52,24 @@ machines, a coil. The numbers follow GregTech CEu's own overclocks, parallel hat
 A smelting card becomes a GregTech card when you pick a GregTech furnace or the multi smelter for it. The card assumes
 inputs and energy hatches keep up, and leaves batch mode and cleanrooms out.
 
+## Other mods
+
+With the mods below, a recipe page makes a card with the recipe's time, power and output chances, and the gear on the
+card has the machine's upgrades or speed.
+
+- Tech Reborn, in FE/t. On Fabric before 26.1 it also needs the TechRebornJEI add-on.
+- Modern Industrialization, in EU/t.
+- Immersive Engineering, in FE/t.
+- Mekanism, in FE/t. Chemicals are inputs and outputs of their own. The fission reactor, boiler, evaporation
+  tower and a few other pages give no time or power, so their cards are plain.
+- Create and Create Fly, in stress units at the speed you set.
+- Botania and Botania Revived, with mana per second.
+- Ars Nouveau, with source per second.
+- Occultism and Theurgy, with Theurgy's mercury flux per second.
+
+Where a mod gives no time for a recipe, set it on the card. Pages that only show information make a plain card. A
+changed config or datapack may not show in the numbers.
+
 ## Differences from the GTNH version
 
 - The online library, sign-in, cloud plans, sharing to the website, feedback, crash reports and the update check are
@@ -67,7 +89,7 @@ inputs and energy hatches keep up, and leaves batch mode and cleanrooms out.
 ## Not ported yet
 
 - Power cards for PWR, RBMK, Watz, ICF and geothermal
-- Output chances from mods other than NTM and GregTech CEu
+- Output chances from mods not listed above, when JEI is used without NEI Rewrite
 - Website plan links
 - The tour
 

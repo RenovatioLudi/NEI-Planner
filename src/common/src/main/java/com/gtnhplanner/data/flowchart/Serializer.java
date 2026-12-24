@@ -79,7 +79,7 @@ public final class Serializer {
     @Nonnull
     public static String toFileJson(final Graph graph) {
         final JsonObject root = new JsonObject();
-        root.addProperty("gtnhplanner", 1);
+        root.addProperty("neiplanner", 1);
         root.add("plan", graphToJson(graph, false));
         return GSON.toJson(root);
     }
@@ -98,7 +98,7 @@ public final class Serializer {
         } catch (final com.google.gson.JsonParseException e) {
             return null;
         }
-        return root != null && root.has("gtnhplanner") && root.has("plan") ? jsonToGraph(root.getAsJsonObject("plan"))
+        return root != null && root.has("neiplanner") && root.has("plan") ? jsonToGraph(root.getAsJsonObject("plan"))
             : null;
     }
 
@@ -655,15 +655,17 @@ public final class Serializer {
         readRates(obj.get("inputTargets"), node.targetInputRates);
         readRates(obj.get("targets"), node.targetOutputRates);
 
+        if (obj.has("machineConfig")) {
+            jsonToMachineConfig(obj.getAsJsonObject("machineConfig"), node.machineConfig);
+            // A mod reader's ports can follow the settings (a generator's output needs the typed duration): read
+            // them again, before the saved chances go onto them.
+            if (node.properties.containsKey(com.gtnhplanner.data.provider.mods.ModProvider.READ)) node.refresh();
+        }
         if (obj.has("inputs")) {
             applySavedPortChances(obj.getAsJsonArray("inputs"), node.inputs);
         }
         if (obj.has("outputs")) {
             applySavedPortChances(obj.getAsJsonArray("outputs"), node.outputs);
-        }
-
-        if (obj.has("machineConfig")) {
-            jsonToMachineConfig(obj.getAsJsonObject("machineConfig"), node.machineConfig);
         }
         node.machineConfig.seedRouteDefaults();
         // The node was refreshed before its settings were read: what they decide comes now (a modelled

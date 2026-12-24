@@ -188,7 +188,7 @@ public final class TaskPictures {
             } catch (final IOException e) {
                 GtnhPlanner.LOG.warn("Could not save a task's screenshot", e);
             }
-        }, "GTNH Planner task screenshot");
+        }, "NEI Planner task screenshot");
         saver.setDaemon(true);
         saver.start();
         final String thumb;
@@ -355,7 +355,7 @@ public final class TaskPictures {
             return null;
         }
         final DynamicTexture dynamic = new DynamicTexture(img);
-        final ResourceLocation loc = new ResourceLocation("gtnhplanner", "task_picture_" + ++made);
+        final ResourceLocation loc = new ResourceLocation("neiplanner", "task_picture_" + ++made);
         Minecraft.getMinecraft()
             .getTextureManager()
             .loadTexture(loc, dynamic);

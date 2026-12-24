@@ -61,7 +61,7 @@ public class SettingDef<T> {
 
     /** Read each time: the settings are made as the game starts, before its language files are in. */
     public String label() {
-        return StatCollector.translateToLocal("gtnhplanner.settings." + key);
+        return StatCollector.translateToLocal("neiplanner.settings." + key);
     }
 
     public boolean hasOptions() {

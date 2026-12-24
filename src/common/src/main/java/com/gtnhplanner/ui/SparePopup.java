@@ -45,7 +45,7 @@ public final class SparePopup extends Widget<SparePopup> implements Interactable
     public static void open(final com.gtnhplanner.mui.screen.ModularPanel parent, final BoardSession session,
         final BoardSession.SpareLine line, final String here, final Runnable drawer, final int x, final int y) {
         final int h = PAD + SpareBar.height(line) + 3 + LINK_H + PAD;
-        final Popup popup = new Popup("gtnhplanner_spare", SLIDER_W + 2 * PAD, h);
+        final Popup popup = new Popup("neiplanner_spare", SLIDER_W + 2 * PAD, h);
         popup.child(
             new SparePopup(session, line, here, drawer).pos(PAD, PAD)
                 .size(SLIDER_W, h - 2 * PAD));

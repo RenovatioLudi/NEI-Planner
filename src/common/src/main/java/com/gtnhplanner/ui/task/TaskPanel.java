@@ -191,7 +191,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
         final int[] room = Popup.room(session.panel());
         final int w = Math.min(MAX_W, room[2] - 8), h = Math.min(MAX_H, room[3] - 8);
         final TaskPanel panel = new TaskPanel(session, taskId, w, h);
-        final Popup popup = new Popup("gtnhplanner_task", w, h) {
+        final Popup popup = new Popup("neiplanner_task", w, h) {
 
             @Override
             public void drawBackground(final ModularGuiContext context, final WidgetThemeEntry<?> widgetTheme) {
@@ -1616,7 +1616,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
         rows.add(new PickList.Entry(null, "Take it off the task", "", Hyb.RED_INK, false, () -> takeOff(s)));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_thing", null, rows, false, 140),
+            PickList.popup("neiplanner_task_thing", null, rows, false, 140),
             getContext().getAbsMouseX(),
             getContext().getAbsMouseY());
     }
@@ -1636,7 +1636,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
                 TaskLook.colour(s)));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_status", null, rows, false, under.x1() - under.x0()),
+            PickList.popup("neiplanner_task_status", null, rows, false, under.x1() - under.x0()),
             getArea().x + under.x0(),
             getArea().y + BAR + under.y1() - page.scroll + 2);
     }
@@ -1656,7 +1656,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
                 TaskLook.priorityColour(p)));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_priority", null, rows, false, under.x1() - under.x0()),
+            PickList.popup("neiplanner_task_priority", null, rows, false, under.x1() - under.x0()),
             getArea().x + under.x0(),
             getArea().y + BAR + under.y1() - page.scroll + 2);
     }
@@ -1719,7 +1719,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
         }
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_people", "Who is on it", rows, rows.size() > 8, 150),
+            PickList.popup("neiplanner_task_people", "Who is on it", rows, rows.size() > 8, 150),
             getArea().x + key.x0(),
             getArea().y + BAR + key.y1() - page.scroll + 2);
     }
@@ -1764,7 +1764,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
         }
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_blocker", "Waiting on", rows, rows.size() > 8, 160),
+            PickList.popup("neiplanner_task_blocker", "Waiting on", rows, rows.size() > 8, 160),
             getArea().x + under.x0(),
             getArea().y + BAR + under.y1() - page.scroll + 2);
     }
@@ -1808,7 +1808,7 @@ public final class TaskPanel extends ParentWidget<TaskPanel> implements Interact
         }), PickList.Entry.of("Keep it", () -> {}));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_task_delete", "Delete this task for good?", rows, false, 150),
+            PickList.popup("neiplanner_task_delete", "Delete this task for good?", rows, false, 150),
             getArea().x + x,
             getArea().y + y - 64);
     }

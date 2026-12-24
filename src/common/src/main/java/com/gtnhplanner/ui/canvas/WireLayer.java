@@ -260,7 +260,7 @@ final class WireLayer {
     /** The router's thread: each board's router keeps scratch state, so they all route on this one thread. */
     private static final java.util.concurrent.ExecutorService WORKER = java.util.concurrent.Executors
         .newSingleThreadExecutor(r -> {
-            final Thread t = new Thread(r, "GTNH Planner wires");
+            final Thread t = new Thread(r, "NEI Planner wires");
             t.setDaemon(true);
             return t;
         });

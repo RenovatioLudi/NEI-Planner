@@ -1,7 +1,13 @@
 package com.gtnhplanner.ui.theme;
 
+import com.gtnhplanner.power.Energy;
+import com.gtnhplanner.ui.PlannerSettings;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Map;
+import java.util.StringJoiner;
+
+import javax.annotation.Nullable;
 
 /** Number and rate formatting for the board, following Factory Flow's rules so both apps read the same. */
 public final class Fmt {
@@ -102,10 +108,106 @@ public final class Fmt {
                 .setScale(decimals, RoundingMode.HALF_UP));
     }
 
-    /** EU/t with the compact rules, e.g. "6.93k". */
-    public static String power(final double euPerTick) {
-        return compact(euPerTick);
+    // region Power
+    // A figure is in the machine's own unit until the power key asks for FE or AE. EU, HE and FE convert at the mods'
+    // default rates: GregTech CEu 4 FE an EU, NTM 5 HE an FE, AE2 2 FE an AE. SU, mana, source and flux never convert.
+
+    /** What the power key shows. */
+    public enum PowerKey {
+
+        EU("EU/t"),
+        AMPS("Amps"),
+        FE("FE/t"),
+        AE("AE/t");
+
+        public final String label;
+
+        PowerKey(final String label) {
+            this.label = label;
+        }
     }
+
+    /** Whether EU, HE and FE are all being read in one unit, FE or AE. */
+    public static boolean converted() {
+        final PowerKey key = PlannerSettings.powerKey();
+        return key == PowerKey.FE || key == PowerKey.AE;
+    }
+
+    /** An amount of energy (or a draw a tick) as the power key reads it. */
+    public static double energy(final double amount, final Energy.Unit unit) {
+        if (!unit.electric() || !converted()) return amount;
+        final double fe = switch (unit) {
+            case EU -> amount * 4;
+            case HE -> amount / 5;
+            default -> amount;
+        };
+        return PlannerSettings.powerKey() == PowerKey.AE ? fe / 2 : fe;
+    }
+
+    /** "EU", "HE", "FE", "AE", "SU", "mana", "source" or "flux". */
+    public static String energyName(final Energy.Unit unit) {
+        if (unit.electric() && converted()) return PlannerSettings.powerKey() == PowerKey.AE ? "AE" : "FE";
+        return unit.label;
+    }
+
+    /** The unit after a draw a tick, with its space: " EU/t"; stress says " SU" alone. */
+    public static String powerUnit(final Energy.Unit unit) {
+        return " " + energyName(unit) + (unit == Energy.Unit.SU ? "" : "/t");
+    }
+
+    /** A draw a tick without its unit, compact, e.g. "6.93k". */
+    public static String power(final double perTick, final Energy.Unit unit) {
+        return compact(energy(perTick, unit));
+    }
+
+    /**
+     * A flow (per second) as the number it is read as: a tick for EU, HE, FE and SU, in the board's unit for items,
+     * fluids, mana, source and flux.
+     */
+    public static double shown(final double perSecond, @Nullable final String resourceKey, final RateUnit unit) {
+        final Energy.Unit energy = Energy.Unit.of(resourceKey);
+        return energy == null || energy.amount() ? perSecond * unit.perSecond : energy(perSecond / 20, energy);
+    }
+
+    /** What follows {@link #shown}: " EU/t", " SU", " mana/s", " L/s" or "/s". */
+    public static String flowUnit(@Nullable final String resourceKey, final RateUnit unit, final boolean fluid) {
+        final Energy.Unit energy = Energy.Unit.of(resourceKey);
+        if (energy == null) return (fluid ? " L" : "") + unit.suffix;
+        return energy.amount() ? " " + energy.label + unit.suffix : powerUnit(energy);
+    }
+
+    /** A flow with its unit, power a tick. */
+    public static String flow(final double perSecond, @Nullable final String resourceKey, final RateUnit unit,
+        final boolean fluid) {
+        return compact(shown(perSecond, resourceKey, unit)) + flowUnit(resourceKey, unit, fluid);
+    }
+
+    /**
+     * A rate where the flow may be power: as {@link #flow}, except that EU and HE are only read a tick in FE or AE; in
+     * EU or amps they read as any rate does.
+     */
+    public static String rate(final double perSecond, final RateUnit unit, final boolean fluid,
+        @Nullable final String resourceKey) {
+        final Energy.Unit energy = Energy.Unit.of(resourceKey);
+        final boolean plain = (energy == Energy.Unit.EU || energy == Energy.Unit.HE) && !converted();
+        return plain ? rate(perSecond, unit, fluid) : flow(perSecond, resourceKey, unit, fluid);
+    }
+
+    /** A plan's draw a tick, by unit, as one line: one figure in FE or AE, else each apart; "" for none. */
+    public static String powers(final Map<Energy.Unit, Double> drawn, final String gap) {
+        double all = 0;
+        final StringJoiner apart = new StringJoiner(gap);
+        for (final Map.Entry<Energy.Unit, Double> e : drawn.entrySet()) {
+            final Energy.Unit unit = e.getKey();
+            if (unit.electric() && converted()) all += energy(e.getValue(), unit);
+            else if (e.getValue() > 0) apart.add(compact(e.getValue()) + powerUnit(unit));
+        }
+        if (all <= 0) return apart.toString();
+        final String one = compact(all) + powerUnit(Energy.Unit.EU);
+        return apart.length() == 0 ? one : one + gap + apart;
+    }
+
+    // endregion
 
     /**
      * The rate key's EU reading (the website's rate-unit.ts energyPerUnit): the EU spent on each unit a flow carries,
@@ -119,9 +221,8 @@ public final class Fmt {
     }
 
     /** The unit the EU reading wears, as the website's: per item, or per litre for a fluid; HE for NTM's machines. */
-    public static String euEachSuffix(final boolean fluid, final boolean he) {
-        final String unit = he ? " HE" : " EU";
-        return unit + (fluid ? "/L" : "/Item");
+    public static String euEachSuffix(final boolean fluid, final Energy.Unit unit) {
+        return " " + energyName(unit) + (fluid ? "/L" : "/Item");
     }
 
     private static String strip(final BigDecimal value) {

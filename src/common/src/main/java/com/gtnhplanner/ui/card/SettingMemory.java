@@ -114,7 +114,7 @@ public final class SettingMemory {
     }
 
     private static File file() {
-        return new File(Minecraft.getMinecraft().mcDataDir, "config/gtnhplanner-setting-memory.properties");
+        return new File(Minecraft.getMinecraft().mcDataDir, "config/neiplanner-setting-memory.properties");
     }
 
     private static Properties load() {
@@ -134,7 +134,7 @@ public final class SettingMemory {
         final File f = file(), dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) return;
         try (Writer out = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
-            kept.store(out, "GTNH Planner: the settings last changed on each machine, for its next card");
+            kept.store(out, "NEI Planner: the settings last changed on each machine, for its next card");
         } catch (final IOException e) {
             GtnhPlanner.LOG.warn("Could not write {}", f, e);
         }

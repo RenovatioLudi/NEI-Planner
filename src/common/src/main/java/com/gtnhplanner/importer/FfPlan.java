@@ -61,8 +61,8 @@ public record FfPlan(String name, boolean solveMode, boolean poolMode, boolean p
     public static final String TRASH_CAN_MACHINE = "Trash Can";
     /** FF's free, instant canner; a Canner recipe in game. */
     public static final String TANK_MAP = "planner.tank";
-    /** How the recipes of a plan posted from the game begin: {@code gtnhplanner:<card id>}. */
-    public static final String GAME_RECIPE_PREFIX = "gtnhplanner:";
+    /** How the recipes of a plan posted from the game begin: {@code neiplanner:<card id>}. */
+    public static final String GAME_RECIPE_PREFIX = "neiplanner:";
 
     public Map<String, FfRecipe> recipesById() {
         final Map<String, FfRecipe> map = new LinkedHashMap<>();

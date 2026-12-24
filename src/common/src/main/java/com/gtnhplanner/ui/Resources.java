@@ -36,9 +36,18 @@ public final class Resources {
         return CardDefaults.itemKey(stack);
     }
 
-    /** EU or HE: a generator's output, shown per tick and drawn as a bolt. */
+    /** Energy of any unit (a generator's output, a craft's mana): drawn as a bolt. */
     public static boolean isPower(final String key) {
-        return com.gtnhplanner.power.Energy.isKey(key);
+        return com.gtnhplanner.power.Energy.Unit.of(key) != null;
+    }
+
+    /**
+     * EU, HE, FE or SU: read a tick, and only drawers take it. Mana, source and flux are not: a port of theirs is wired,
+     * pinned and left open as an item's is.
+     */
+    public static boolean isDraw(final String key) {
+        final com.gtnhplanner.power.Energy.Unit unit = com.gtnhplanner.power.Energy.Unit.of(key);
+        return unit != null && !unit.amount();
     }
 
     public static boolean isFluid(final String key) {
@@ -84,7 +93,8 @@ public final class Resources {
 
     /** The resource's display name, for drawers saved without a label. */
     public static String name(final String key) {
-        if (isPower(key)) return com.gtnhplanner.power.Energy.name(key);
+        final com.gtnhplanner.power.Energy.Unit energy = com.gtnhplanner.power.Energy.Unit.of(key);
+        if (energy != null) return energy.title();
         final FluidStack fluid = fluid(key);
         if (fluid != null) return fluid.getLocalizedName();
         final ItemStack item = item(key);

@@ -18,7 +18,7 @@ sourceSets.main.java.srcDir '../common/src/main/java'
 sourceSets.main.resources.srcDir '../common/src/main/resources'
 
 // Test driver (../common/src/smoketest + src/smoketest): its own jar for test copies of Prism instances, never part of the mod.
-// ./gradlew :forge:reobfSmoketestJar -> forge/build/libs/gtnhplanner-smoketest-forge-1.20.1-<version>.jar (SRG names)
+// ./gradlew :forge:reobfSmoketestJar -> forge/build/libs/neiplanner-smoketest-forge-1.20.1-<version>.jar (SRG names)
 sourceSets {
     smoketest {
         java.srcDir '../common/src/smoketest/java'
@@ -29,7 +29,7 @@ sourceSets {
 ['smoketestRuntimeElements', 'smoketestApiElements'].each { configurations.create(it) { canBeConsumed = true; canBeResolved = false } }
 def smoketestJar = tasks.register('smoketestJar', Jar) {
     from sourceSets.smoketest.output
-    archiveBaseName = 'gtnhplanner-smoketest-forge-1.20.1'
+    archiveBaseName = 'neiplanner-smoketest-forge-1.20.1'
     archiveClassifier = 'dev'
 }
 
@@ -51,7 +51,7 @@ legacyForge {
 
 obfuscation {
     reobfuscate(smoketestJar, sourceSets.smoketest) {
-        archiveBaseName = 'gtnhplanner-smoketest-forge-1.20.1'
+        archiveBaseName = 'neiplanner-smoketest-forge-1.20.1'
         archiveVersion = mod_version
         archiveClassifier = ''
     }

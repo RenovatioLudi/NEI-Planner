@@ -87,6 +87,9 @@ public final class ItemStack {
 
     /** Its tooltip as NEI drew it: the name first, then the notes, grey where a line has no colour of its own. */
     public java.util.List<String> tooltipLines() {
+        // Another mod's ingredient has no game fluid, and the bucket that stands in has notes of its own.
+        if (fluid != null && fluid.getFluid()
+            .isIngredient()) return java.util.List.of(getDisplayName());
         final net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         final java.util.List<String> out = new java.util.ArrayList<>();
         //#if >=1.21.1
@@ -154,17 +157,28 @@ public final class ItemStack {
             && variant().equals(other.variant());
     }
 
-    /** The meta a key ends in: the damage, and for a potion its kind, which was a damage value in 1.7.10. */
+    /**
+     * The meta a key ends in: the damage, and its {@link #variant()} where it has one, which was a damage value in
+     * 1.7.10.
+     */
     public String meta() {
         final String variant = variant();
         return variant.isEmpty() ? String.valueOf(getItemDamage()) : getItemDamage() + "~" + variant;
     }
 
-    /** Makes a plain potion the one a key's {@link #meta()} names; custom effects cannot be read back. */
+    /**
+     * Makes a plain stack the one a key's {@link #meta()} names: a potion, a brew or a filled cell. A potion's custom
+     * effects cannot be read back.
+     */
     public void setVariant(final String variant) {
         final int custom = variant.indexOf('~');
         final String id = (custom < 0 ? variant : variant.substring(0, custom)).replace('|', ':');
         if (id.isEmpty()) return;
+        final net.minecraft.world.item.ItemStack other = ModVariants.set(made(), id);
+        if (other != null) {
+            vanilla = other;
+            return;
+        }
         //#if >=1.21.1
         for (final var potion : net.minecraft.core.registries.BuiltInRegistries.POTION)
             if (id.equals(String.valueOf(net.minecraft.core.registries.BuiltInRegistries.POTION.getKey(potion)))) made()
@@ -178,9 +192,14 @@ public final class ItemStack {
         //#endif
     }
 
-    /** Which potion this is, with no colons so that a key can end in it; empty for anything that is not one. */
+    /**
+     * Which potion, brew or filled cell this is, with no colons so that a key can end in it; empty for anything that is
+     * none of them.
+     */
     public String variant() {
         if (fluid != null) return "";
+        final String other = ModVariants.of(made());
+        if (other != null) return other.replace(':', '|');
         String kind = "", effects = "";
         //#if >=1.21.1
         final var potion = made().get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);

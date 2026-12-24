@@ -96,7 +96,7 @@ public final class TaskActions {
         rows.add(PickList.Entry.of("New task board", () -> addTo(session, cards, session.addTaskBoard(false), null)));
         Popup.open(
             panel,
-            PickList.popup("gtnhplanner_task_boards", "Which task board", rows, rows.size() > 9, 160),
+            PickList.popup("neiplanner_task_boards", "Which task board", rows, rows.size() > 9, 160),
             sx,
             sy);
     }
@@ -122,7 +122,7 @@ public final class TaskActions {
             }
         }
         Popup
-            .open(panel, PickList.popup("gtnhplanner_task_pick", board.getName(), rows, rows.size() > 10, 180), sx, sy);
+            .open(panel, PickList.popup("neiplanner_task_pick", board.getName(), rows, rows.size() > 10, 180), sx, sy);
     }
 
     /**

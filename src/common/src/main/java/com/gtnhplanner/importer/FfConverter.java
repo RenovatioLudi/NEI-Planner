@@ -476,7 +476,7 @@ public final class FfConverter {
                 report.add(
                     Kind.WIRE,
                     e.resourceId(),
-                    "a loose cell wire (cell into a fluid slot) dropped; GTNH Planner needs a fluid tank there");
+                    "a loose cell wire (cell into a fluid slot) dropped; NEI Planner needs a fluid tank there");
                 return;
             }
             if (from.card() != null && to.card() != null) {
@@ -804,7 +804,7 @@ public final class FfConverter {
         void makeDrawer(final PendingDrawer d) {
             {
                 if (d.links.isEmpty() && d.takers.isEmpty()) {
-                    report.add(Kind.DROPPED, d.subject, "a drawer with no wires left in GTNH Planner; left out");
+                    report.add(Kind.DROPPED, d.subject, "a drawer with no wires left in NEI Planner; left out");
                     return;
                 }
                 if (d.kind == Drawer.Kind.BUFFER) {

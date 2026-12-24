@@ -33,14 +33,14 @@ public final class Summary extends GraphData {
 
     public enum Section {
 
-        ALL("gtnhplanner.summary.title.summary"),
-        OUTPUTS("gtnhplanner.summary.title.outputs"),
-        INPUTS("gtnhplanner.summary.title.inputs"),
-        CHOICES("gtnhplanner.summary.title.choices"),
-        PROPERTIES("gtnhplanner.summary.title.properties"),
-        MACHINE_COUNTS("gtnhplanner.summary.title.machine_counts"),
-        MESSAGES("gtnhplanner.summary.title.messages"),
-        HELP("gtnhplanner.summary.title.help");
+        ALL("neiplanner.summary.title.summary"),
+        OUTPUTS("neiplanner.summary.title.outputs"),
+        INPUTS("neiplanner.summary.title.inputs"),
+        CHOICES("neiplanner.summary.title.choices"),
+        PROPERTIES("neiplanner.summary.title.properties"),
+        MACHINE_COUNTS("neiplanner.summary.title.machine_counts"),
+        MESSAGES("neiplanner.summary.title.messages"),
+        HELP("neiplanner.summary.title.help");
 
         public static final Section[] VALUES = Section.values();
 
@@ -79,7 +79,7 @@ public final class Summary extends GraphData {
         public final double secondsPerUnit;
 
         RateUnit(final String name, final double secondsPerUnit) {
-            this.langKey = "gtnhplanner.summary.rate." + name;
+            this.langKey = "neiplanner.summary.rate." + name;
             this.secondsPerUnit = secondsPerUnit;
         }
 
@@ -235,10 +235,10 @@ public final class Summary extends GraphData {
             Section.HELP,
             new ArrayList<>(
                 List.of(
-                    new Line.Text("gtnhplanner.summary.help.zoom"),
-                    new Line.Text("gtnhplanner.summary.help.move"),
-                    new Line.Text("gtnhplanner.summary.help.nei"),
-                    new Line.Text("gtnhplanner.summary.help.add_recipe"))));
+                    new Line.Text("neiplanner.summary.help.zoom"),
+                    new Line.Text("neiplanner.summary.help.move"),
+                    new Line.Text("neiplanner.summary.help.nei"),
+                    new Line.Text("neiplanner.summary.help.add_recipe"))));
     }
 
     @Override

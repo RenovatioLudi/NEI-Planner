@@ -593,7 +593,7 @@ public final class NoteCard extends Widget<NoteCard> implements Interactable, ID
                     () -> session.deleteNote(noteId)));
             Popup.open(
                 session.panel(),
-                PickList.popup("gtnhplanner_note", null, rows, false, 140),
+                PickList.popup("neiplanner_note", null, rows, false, 140),
                 getContext().getAbsMouseX(),
                 getContext().getAbsMouseY());
             return;
@@ -606,7 +606,7 @@ public final class NoteCard extends Widget<NoteCard> implements Interactable, ID
         rows.add(new PickList.Entry(null, "Delete note", "", Hyb.RED_INK, false, () -> session.deleteNote(noteId)));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_note", null, rows, false, 140),
+            PickList.popup("neiplanner_note", null, rows, false, 140),
             getContext().getAbsMouseX(),
             getContext().getAbsMouseY());
     }
@@ -699,7 +699,7 @@ public final class NoteCard extends Widget<NoteCard> implements Interactable, ID
                 }));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_note_style", title, rows, false, 120),
+            PickList.popup("neiplanner_note_style", title, rows, false, 120),
             getContext().getAbsMouseX(),
             getContext().getAbsMouseY());
     }
@@ -721,7 +721,7 @@ public final class NoteCard extends Widget<NoteCard> implements Interactable, ID
             }));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_note_colour", "Colour", rows, false, 120, NoteColors.MENU.size()),
+            PickList.popup("neiplanner_note_colour", "Colour", rows, false, 120, NoteColors.MENU.size()),
             getContext().getAbsMouseX(),
             getContext().getAbsMouseY());
     }

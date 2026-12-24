@@ -15,7 +15,7 @@ import com.gtnhplanner.GtnhPlanner;
 /**
  * Pictures of whole multiblock structures for the card's picture well, as Factory Flow shows them: the owner's renders
  * of processing multiblocks and the Power Planner workbook's renders of power plants, both from Factory Flow,
- * bundled as {@code assets/gtnhplanner/textures/structures/<id>.png} (320 px). A machine finds its picture by its
+ * bundled as {@code assets/neiplanner/textures/structures/<id>.png} (320 px). A machine finds its picture by its
  * display
  * name made into an id ("Electric Blast Furnace" -> electric-blast-furnace), or through {@link #ALIASES} where the
  * game's name and Factory Flow's id differ. Machines without one keep their item icon.

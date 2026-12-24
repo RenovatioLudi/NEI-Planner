@@ -21,8 +21,8 @@ public final class PlanCardView {
         final com.gtnhplanner.data.flowchart.Drawer.Kind kind = b.kind();
         final int w = DrawerPaint.W, h = DrawerPaint.H;
         if (lit) DrawerPaint.shape(kind, 0, 0, w, h, 2, 0xC0000000 | Hyb.LIT & 0xFFFFFF, DrawerPaint.SCALE);
-        final double shown = b.power() ? b.rate() / 20 : b.rate() * unit.perSecond;
-        final String suffix = b.power() ? b.he() ? " HE/t" : " EU/t" : (b.fluid() != null ? " L" : "") + unit.suffix;
+        final double shown = Fmt.shown(b.rate(), b.energy(), unit);
+        final String suffix = Fmt.flowUnit(b.energy(), unit, b.fluid() != null);
         final boolean output = kind != com.gtnhplanner.data.flowchart.Drawer.Kind.SOURCE;
         final int ink = b.rate() <= 0 ? DrawerPaint.IDLE_INK
             : kind == com.gtnhplanner.data.flowchart.Drawer.Kind.TRASH ? DrawerPaint.TRASH_INK

@@ -10,6 +10,7 @@ public final class FluidRegistry {
     private FluidRegistry() {}
 
     public static Fluid getFluid(final String name) {
+        if (name.startsWith(Fluid.OTHER)) return Fluid.other(name);
         final ResourceLocation loc;
         try {
             loc = new ResourceLocation(name);

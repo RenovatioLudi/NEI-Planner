@@ -6,6 +6,7 @@ import com.gtnhplanner.compat.mc.ItemStack;
 
 import com.gtnhplanner.compat.gl.GL11;
 
+import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.ui.theme.Fmt;
 import com.gtnhplanner.ui.theme.Hyb;
 
@@ -125,27 +126,27 @@ public final class CardPaint {
     }
 
     /** A flow's words: its rate in the plan's unit (EU/t for power) and its name. */
-    public static void flowWords(final double perSecond, final boolean power, final boolean he, final boolean fluid,
+    public static void flowWords(final double perSecond, @Nullable final String key, final boolean fluid,
         final String name, final Fmt.RateUnit unit, final boolean output, final int y) {
-        flowWords(perSecond, power, he, fluid, name, unit, output, y, false, false);
+        flowWords(perSecond, key, fluid, name, unit, output, y, false, false);
     }
 
     /**
      * As above; {@code set}, the rate is the player's (the port's own rate), in gold as a pinned count is;
      * {@code controls}, room is left under the words for the port's rule key and box.
      */
-    public static void flowWords(final double perSecond, final boolean power, final boolean he, final boolean fluid,
+    public static void flowWords(final double perSecond, @Nullable final String key, final boolean fluid,
         final String name, final Fmt.RateUnit unit, final boolean output, final int y, final boolean set,
         final boolean controls) {
-        flowWords(perSecond, power, he, fluid, name, unit, output, y, set, controls, Hyb.MUTED);
+        flowWords(perSecond, key, fluid, name, unit, output, y, set, controls, Hyb.MUTED);
     }
 
     /** As above, the name in {@code nameColour} (a lit row's in its reason's tone). */
-    public static void flowWords(final double perSecond, final boolean power, final boolean he, final boolean fluid,
+    public static void flowWords(final double perSecond, @Nullable final String key, final boolean fluid,
         final String name, final Fmt.RateUnit unit, final boolean output, final int y, final boolean set,
         final boolean controls, final int nameColour) {
-        final String number = power ? Fmt.power(perSecond / 20) : Fmt.compact(perSecond * unit.perSecond);
-        final String suffix = power ? he ? " HE/t" : " EU/t" : (fluid ? " L" : "") + unit.suffix;
+        final String number = Fmt.compact(Fmt.shown(perSecond, key, unit));
+        final String suffix = Fmt.flowUnit(key, unit, fluid);
         words(
             number,
             suffix,
@@ -161,11 +162,11 @@ public final class CardPaint {
      * A port's words under the rate key's EU: the EU each unit through it cost ({@code each}, {@link Fmt#euEach}) in
      * place of its rate, amber with a greyed gold unit, an input's a step quieter; its name as ever.
      */
-    public static void energyWords(final double each, final boolean he, final boolean fluid, final String name, final boolean output,
-        final int y, final boolean controls, final int nameColour) {
+    public static void energyWords(final double each, final Energy.Unit power, final boolean fluid, final String name,
+        final boolean output, final int y, final boolean controls, final int nameColour) {
         words(
-            Fmt.brief(each),
-            Fmt.euEachSuffix(fluid, he),
+            Fmt.brief(Fmt.energy(each, power)),
+            Fmt.euEachSuffix(fluid, power),
             name,
             output ? Hyb.ENERGY : Hyb.ENERGY_QUIET,
             nameColour,
@@ -318,15 +319,15 @@ public final class CardPaint {
      */
     public static void openRow(final CardModel.PortView p, final Fmt.RateUnit unit, final int y, final float z,
         final boolean set, @Nullable final CardFace.Tone why) {
-        openRow(p, unit, y, z, set, why, Double.NaN, false);
+        openRow(p, unit, y, z, set, why, Double.NaN, Energy.Unit.EU);
     }
 
     /**
-     * As above; {@code each}, when a number, is the EU (on an NTM card, {@code he}, the HE) each unit cost, read in
+     * As above; {@code each}, when a number, is the energy (in the card's unit, {@code power}) each unit cost, read in
      * place of the rate (the rate key's EU).
      */
     public static void openRow(final CardModel.PortView p, final Fmt.RateUnit unit, final int y, final float z,
-        final boolean set, @Nullable final CardFace.Tone why, final double each, final boolean he) {
+        final boolean set, @Nullable final CardFace.Tone why, final double each, final Energy.Unit power) {
         if (Double.isNaN(each)) {
             spareRow(p, unit, y, z, p.perSecond(), p.name(), set, true, why, true);
             return;
@@ -338,7 +339,7 @@ public final class CardPaint {
         icon(p.item(), p.fluid(), p.isPower(), p.output(), y, z);
         energyWords(
             each,
-            he,
+            power,
             p.isFluid(),
             p.name(),
             p.output(),
@@ -360,9 +361,8 @@ public final class CardPaint {
                 : com.gtnhplanner.data.flowchart.Drawer.Kind.SOURCE);
         freeTile(p.output(), y, why);
         icon(p.item(), p.fluid(), p.isPower(), p.output(), y, z);
-        final String number = p.isPower() ? Fmt.power(amount / 20) : Fmt.compact(amount * unit.perSecond);
-        final String suffix = p.isPower() ? com.gtnhplanner.power.Energy.unit(p.key())
-            : (p.isFluid() ? " L" : "") + unit.suffix;
+        final String number = Fmt.compact(Fmt.shown(amount, p.key(), unit));
+        final String suffix = Fmt.flowUnit(p.key(), unit, p.isFluid());
         words(
             number,
             suffix,

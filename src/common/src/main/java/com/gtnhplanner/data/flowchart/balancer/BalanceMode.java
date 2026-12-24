@@ -73,7 +73,7 @@ public enum BalanceMode {
 
     public String displayName() {
         return StatCollector.translateToLocal(
-            "gtnhplanner.gui.balancer_mode." + this.name()
+            "neiplanner.gui.balancer_mode." + this.name()
                 .toLowerCase(Locale.ROOT));
     }
 }

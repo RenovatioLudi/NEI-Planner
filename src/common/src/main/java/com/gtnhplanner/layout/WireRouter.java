@@ -90,19 +90,19 @@ public final class WireRouter {
     // Costs are in tenths of a world px of travel. A 45-degree bend is worth a 100 px detour to avoid, a right angle
     // 200,
     // a crossing 200: set against the layout benchmark (build/bench), where Factory Flow's own prices (35, 80, 400) had
-    // long wires weaving. The gtnhplanner.router.* system properties override them there.
+    // long wires weaving. The neiplanner.router.* system properties override them there.
     private static final int STEP = CELL * 10;
     private static final int DIAG = (int) Math.round(STEP * Math.sqrt(2));
-    private static final int TURN45 = Integer.getInteger("gtnhplanner.router.turn45", 1000),
-        TURN90 = Integer.getInteger("gtnhplanner.router.turn90", 2000);
+    private static final int TURN45 = Integer.getInteger("neiplanner.router.turn45", 1000),
+        TURN90 = Integer.getInteger("neiplanner.router.turn90", 2000);
     /** Into a cell another wire runs through along another line: a crossing. */
-    private static final int CROSS = Integer.getInteger("gtnhplanner.router.cross", 2000);
+    private static final int CROSS = Integer.getInteger("neiplanner.router.cross", 2000);
     /** On top of a crossing: a third line through the point, or a corner on another wire; they read as a junction. */
     private static final int JUNCTION = 2000;
     /** Per step along another wire's line, in the same cell: the two would draw as one. */
     private static final int OVERLAP = 6 * STEP;
     /** Per wire running in a neighbouring cell: a little, so wires keep a cell apart where they can without weaving. */
-    private static final int NEAR = Integer.getInteger("gtnhplanner.router.nearCost", 30);
+    private static final int NEAR = Integer.getInteger("neiplanner.router.nearCost", 30);
     /** Per step in the ring of cells touching a box (all but closed), and in the ring outside that. */
     private static final int RING1 = 40 * STEP, RING2 = 2 * STEP;
     /** Per step through a box, for a wire walled off from where it is going: through, but as little as it can. */
@@ -120,7 +120,7 @@ public final class WireRouter {
     /** Diagonals only between boxes at least this far apart on one axis, and in runs of at least this many cells. */
     private static final int DIAGONAL_MIN_GAP = 120, DIAGONAL_MIN_STEPS = 4;
     /** After a turn onto a straight heading, at least this many cells on it: no one-cell jogs. */
-    private static final int STRAIGHT_MIN_STEPS = Integer.getInteger("gtnhplanner.router.run", 3);
+    private static final int STRAIGHT_MIN_STEPS = Integer.getInteger("neiplanner.router.run", 3);
     /** Room round everything, for wires that go round the outer boxes. */
     private static final int PAD = 100;
     /** Room past that the grid keeps, so a box dragged past the board's edge still routes on the same grid. */
@@ -141,12 +141,12 @@ public final class WireRouter {
      * search and the wider ones alike. A weighted search settles for dearer routes, and on a crowded board a dearer
      * route is a wigglier one; with the estimate this good, exact is as quick.
      */
-    private static final int NEAR_WEIGHT = Integer.getInteger("gtnhplanner.router.near", 100),
-        WIDE_WEIGHT = Integer.getInteger("gtnhplanner.router.wide", 100);
+    private static final int NEAR_WEIGHT = Integer.getInteger("neiplanner.router.near", 100),
+        WIDE_WEIGHT = Integer.getInteger("neiplanner.router.wide", 100);
     /**
      * Rip-up-and-reroute rounds (a second round gains next to nothing), and the search steps per wire they may take.
      */
-    private static final int ROUNDS = Integer.getInteger("gtnhplanner.router.rounds", 1);
+    private static final int ROUNDS = Integer.getInteger("neiplanner.router.rounds", 1);
     private static final long REROUTE_POPS_PER_WIRE = 40_000;
     /** The grid grows its cell past this many cells (a very large board routes coarser rather than slower). */
     private static final long MAX_CELLS = 2_500_000;

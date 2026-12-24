@@ -327,7 +327,8 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
     private CardFace.Foot buildFoot(final Fmt.RateUnit unit) {
         if (model == null || countless()) return null;
         final List<CardFace.Forced> forced = new ArrayList<>();
-        for (final CardModel m : models) for (final CardModel.PortView p : m.inputs) if (p.hasExtra() && !p.isPower())
+        for (final CardModel m : models) for (final CardModel.PortView p : m.inputs) if (p.hasExtra()
+            && !com.gtnhplanner.ui.Resources.isDraw(p.key()))
             forced.add(new CardFace.Forced(p.name(), Fmt.rate(p.extra(), unit, p.isFluid())));
         return CardFace.foot(
             session.rule(model.node),
@@ -427,7 +428,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 () -> { if (rule != c.rule()) session.setRule(node, rule, CardFace.ruleCount(c.set(), c.value())); }));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_count_rule", "MACHINE COUNT", rows, false, 160),
+            PickList.popup("neiplanner_count_rule", "MACHINE COUNT", rows, false, 160),
             screenX(r[0]),
             screenY(r[1] + r[3] + 2));
     }
@@ -455,7 +456,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
             "×" + Fmt.machines(builds()));
         if (c.pinned()) tip.muted(c.title());
         else if (c.value() <= 0) tip.muted(
-            m.isPower() ? "Not sized yet: set a machine count, or set a rate on its " + (m.drawsHe() ? "HE" : "EU")
+            m.isPower() ? "Not sized yet: set a machine count, or set a rate on its " + m.unit().label
                 + " drawer."
                 : crop() ? "No rate or set count in the plan needs this crop yet."
                     : "No rate or set count in the plan needs this machine yet.");
@@ -1349,7 +1350,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
             final CardFace.Tone why = why(sectionId(section), output, p.index());
             // The rate key on EU: what each unit through the port cost, where that says something (not EU itself).
             final double each = session.energyView() ? session.euEach(models.get(section), p) : Double.NaN;
-            if (open) CardPaint.openRow(p, unit, y, z, set, why, each, models.get(section).drawsHe());
+            if (open) CardPaint.openRow(p, unit, y, z, set, why, each, models.get(section).unit());
             else {
                 // Every port is a tile of one shape (the website's pass 3), lighter under the mouse.
                 if (why != null) CardPaint.whyTile(output, y, why);
@@ -1357,7 +1358,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 CardPaint.icon(p.item(), p.fluid(), p.isPower(), output, y, z);
                 if (!Double.isNaN(each)) CardPaint.energyWords(
                     each,
-                    models.get(section).drawsHe(),
+                    models.get(section).unit(),
                     p.isFluid(),
                     p.name(),
                     output,
@@ -1366,8 +1367,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                     why != null ? why.colour : Hyb.MUTED);
                 else CardPaint.flowWords(
                     p.hasExtra() ? p.wiredPerSecond() : p.perSecond(),
-                    p.isPower(),
-                    com.gtnhplanner.power.Energy.HE_KEY.equals(p.key()),
+                    p.key(),
                     p.isFluid(),
                     p.name(),
                     unit,
@@ -1436,10 +1436,11 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
 
     /**
      * Whether a port has no wire and no drawer yet the plan runs through it: what it takes then comes in from outside
-     * the plan, and what it makes leaves it. EU is not one (only drawers take it; a machine's draw is its power).
+     * the plan, and what it makes leaves it. EU is not one, nor HE, FE or SU (only drawers take them; a machine's draw
+     * is its power).
      */
     public static boolean isOpen(final CardModel.PortView p) {
-        return !p.wired() && !p.isPower() && p.perSecond() > CardModel.EXTRA_EPS;
+        return !p.wired() && !com.gtnhplanner.ui.Resources.isDraw(p.key()) && p.perSecond() > CardModel.EXTRA_EPS;
     }
 
     /**
@@ -1448,7 +1449,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
      * rate set on a port goes when it is wired ({@link BoardSession#edit}). Never power.
      */
     public boolean showsControls(final int section, final CardModel.PortView p) {
-        return !p.isPower() && !p.wired();
+        return !com.gtnhplanner.ui.Resources.isDraw(p.key()) && !p.wired();
     }
 
     /** EU's icon: the power wing's bolt, at a whole scale, on a dark amber square filling the icon's box. */
@@ -1589,11 +1590,11 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         euIcon(CardLayout.iconX(false), y + CardLayout.ICON_Y, CardLayout.ICON);
         final double eu = powerTotal();
         final int tierIdx = CardDefaults.tierIndex(m.tier);
-        final boolean amps = session.powerKey() == BoardSession.PowerKey.AMPS && m.gregtech && tierIdx >= 0;
+        final boolean amps = session.powerKey() == com.gtnhplanner.ui.theme.Fmt.PowerKey.AMPS && m.gregtech && tierIdx >= 0;
         if (anyTierTooLow()) CardPaint.words("TIER!", "", "Power", Hyb.RED_INK, false, y);
         else if (amps)
             CardPaint.words(Fmt.compact(eu / (8L << (2 * tierIdx))), "A " + m.tier, "Power", Hyb.INK, false, y);
-        else CardPaint.words(Fmt.power(eu), " " + m.energyUnit(), "Power", eu <= 0 ? 0xFFA8AFBB : Hyb.INK, false, y);
+        else CardPaint.words(Fmt.power(eu, m.unit()), " " + m.energyUnit(), "Power", eu <= 0 ? 0xFFA8AFBB : Hyb.INK, false, y);
     }
 
     /**
@@ -1738,7 +1739,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                         () -> changeSetting(node, c.key(), option)));
                 Popup.open(
                     session.panel(),
-                    PickList.popup("gtnhplanner_setting_choice", null, rows, rows.size() > 10, 150),
+                    PickList.popup("neiplanner_setting_choice", null, rows, rows.size() > 10, 150),
                     sx,
                     sy);
             }
@@ -1839,7 +1840,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 () -> changeMachine(key, o.key())));
         Popup.open(
             session.panel(),
-            PickList.popup("gtnhplanner_machine_setting", null, rows, rows.size() > 10, 190),
+            PickList.popup("neiplanner_machine_setting", null, rows, rows.size() > 10, 190),
             sx,
             sy);
     }
@@ -1978,7 +1979,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         Popup.open(
             session.panel(),
             PickList.popup(
-                "gtnhplanner_power_setting",
+                "neiplanner_power_setting",
                 select.label()
                     .toUpperCase(java.util.Locale.ROOT),
                 rows,
@@ -2085,7 +2086,13 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 if (m.gregtech && !m.steam()) tip.row("Configured tier", m.tier);
                 tip.row("Time per operation", Fmt.compact(m.durationTicks / 20.0) + " s");
                 if (m.steam()) tip.row("Steam per machine", Fmt.compact(m.steamPerTick * 20) + " L/s");
-                else tip.row("Draw per machine", Fmt.power(m.euPerTick) + " " + m.energyUnit());
+                else if (!m.unit()
+                    .amount()) tip.row("Draw per machine", Fmt.power(m.euPerTick, m.unit()) + " " + m.energyUnit());
+                // Mana, source and flux have no draw a tick: what one machine takes a second, once the card is sized.
+                else if (m.machines > 0 && m.amountPerSecond(false) > 0) tip.row(
+                    m.unit()
+                        .title() + " per machine",
+                    Fmt.flow(m.amountPerSecond(false) / m.machines, m.unit().key, Fmt.RateUnit.SECOND, false));
                 if (m.parallels > 1) tip.row("Parallel operations", Integer.toString(m.parallels));
                 if (shared()) tip.muted("One machine runs these recipes in turns.");
                 if (machineChoices().size() > 1)
@@ -2110,7 +2117,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 if (m.node.properties.get(GTKeys.EU_PER_TICK) instanceof final Number eu && eu.longValue() > 0)
                     tip.row("Recipe tier", CardDefaults.TIERS[CardDefaults.recipeTier(eu.longValue())]);
                 tip.row("Time per operation", Fmt.compact(m.durationTicks / 20.0) + " s")
-                    .row("Draw per machine", Fmt.power(m.euPerTick) + " " + m.energyUnit());
+                    .row("Draw per machine", Fmt.power(m.euPerTick, m.unit()) + " " + m.energyUnit());
                 if (m.tierTooLow()) tip.note("Below the recipe's tier: it cannot run.", Hyb.RED_INK);
                 yield tip.action(Tip.Input.LEFT, "Up")
                     .action(Tip.Input.RIGHT, "Down")
@@ -2123,8 +2130,8 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 .row("Steam for this card", Fmt.compact(steamTotal()) + " L/s")
                 .muted("Not wired in plans.")
                 : Tip.of("Power")
-                    .row("Draw per machine", Fmt.power(m.euPerTick) + " " + m.energyUnit())
-                .row("Demand for this card", Fmt.power(session.power(m)) + " " + m.energyUnit())
+                    .row("Draw per machine", Fmt.power(m.euPerTick, m.unit()) + " " + m.energyUnit())
+                .row("Demand for this card", Fmt.power(session.power(m), m.unit()) + " " + m.energyUnit())
                 .muted("Not wired in plans.");
             case SETTINGS -> settingsTip();
             case CHIP -> chipTip();
@@ -2206,27 +2213,27 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                             + (source != null ? ", " + source.group().title.toLowerCase(java.util.Locale.ROOT) : ""));
                 if (source != null) tip.muted(source.blurb());
                 if (source == null)
-                    tip.note("Unknown machine: this version of GTNH Planner doesn't have it.", Hyb.RED_INK);
+                    tip.note("Unknown machine: this version of NEI Planner doesn't have it.", Hyb.RED_INK);
                 tip.row(each < 0 ? "Draws per machine" : "Makes per machine",
-                    Fmt.power(Math.abs(each)) + " " + m.energyUnit());
+                    Fmt.power(Math.abs(each), m.unit()) + " " + m.energyUnit());
                 if (!com.gtnhplanner.power.FluidTank.is(m.node)) countRows(tip);
                 if (source != null && source.unlock() != null) tip.row("Unlocks at", source.unlock());
                 yield tip;
             }
             case TIER -> Tip.of("Tier")
                 .row("Configured tier", powerTier() == null ? "" : powerTier().value(m.node.powerSettings.get("tier")))
-                .row("Makes per machine", Fmt.power(each) + " " + m.energyUnit())
+                .row("Makes per machine", Fmt.power(each, m.unit()) + " " + m.energyUnit())
                 .action(Tip.Input.LEFT, "Up")
                 .action(Tip.Input.RIGHT, "Down")
                 .action(Tip.Input.WHEEL, "Step");
             case SETTINGS -> settingsTip();
             case CHIP -> chipTip();
             case POWER -> Tip.of(each < 0 ? "Power drawn" : "Power made")
-                .row(each < 0 ? "Draws per machine" : "Makes per machine", Fmt.power(Math.abs(each)) + " " + m.energyUnit())
-                .row("All its machines", Fmt.power(Math.abs(each) * machinesTotal()) + " " + m.energyUnit())
+                .row(each < 0 ? "Draws per machine" : "Makes per machine", Fmt.power(Math.abs(each), m.unit()) + " " + m.energyUnit())
+                .row("All its machines", Fmt.power(Math.abs(each) * machinesTotal(), m.unit()) + " " + m.energyUnit())
                 .muted(
                     each < 0 ? "Added to the plan's power use."
-                        : "To size it, wire its " + (m.drawsHe() ? "HE" : "EU")
+                        : "To size it, wire its " + m.unit().label
                             + " output to a drawer and set a rate, or set a machine count.");
             case MACHINES -> countTip(m);
             case RULE -> ruleTip();
@@ -2764,7 +2771,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 "Add to a task",
                 () -> com.gtnhplanner.ui.task.TaskActions
                     .addMenu(session, session.panel(), List.of(nodeId), screenX, screenY)));
-        Popup.open(session.panel(), PickList.popup("gtnhplanner_place", null, rows, false, 150), screenX, screenY);
+        Popup.open(session.panel(), PickList.popup("neiplanner_place", null, rows, false, 150), screenX, screenY);
     }
 
     /**
@@ -2828,7 +2835,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 farm ? "Industrial Farms" : "Crop Managers",
                 "×" + com.gtnhplanner.machines.game.CropCards.harvesters(m.node, crops))
             .row("Harvest every", Fmt.compact(m.durationTicks / 20.0) + " s")
-            .row("Draw", Fmt.power(com.gtnhplanner.machines.game.CropCards.drawEut(m.node, crops)) + " EU/t");
+            .row("Draw", Fmt.power(com.gtnhplanner.machines.game.CropCards.drawEut(m.node, crops), com.gtnhplanner.power.Energy.Unit.EU) + Fmt.powerUnit(com.gtnhplanner.power.Energy.Unit.EU));
         if (machineChoices().size() > 1) tip.action(Tip.Input.LEFT, "Machines that harvest it")
             .action(Tip.Input.WHEEL, "Next machine");
         return tip;
@@ -2841,7 +2848,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         countRows(tip);
         if (m.gregtech) tip.row("Configured tier", m.tier);
         tip.row("Time per kill", Fmt.compact(m.durationTicks / 20.0) + " s")
-            .row("Draw per machine", Fmt.power(m.euPerTick) + " EU/t");
+            .row("Draw per machine", Fmt.power(m.euPerTick, com.gtnhplanner.power.Energy.Unit.EU) + Fmt.powerUnit(com.gtnhplanner.power.Energy.Unit.EU));
         final String gated = com.gtnhplanner.machines.game.EecCards.gated(m.node);
         if (!gated.isEmpty()) tip.muted("Never drops here: " + gated + ".");
         return tip.action(Tip.Input.LEFT, "Put in another mob");
@@ -2891,7 +2898,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         }
         rows.add(PickList.Entry.rule());
         rows.add(new PickList.Entry(null, "Delete node", "", Hyb.RED_INK, false, () -> session.delete(node)));
-        Popup.open(session.panel(), PickList.popup("gtnhplanner_actions", null, rows, false, 150), sx, sy);
+        Popup.open(session.panel(), PickList.popup("neiplanner_actions", null, rows, false, 150), sx, sy);
     }
 
     private void openMachines() {
@@ -2922,7 +2929,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         Popup.open(
             session.panel(),
             PickList.popup(
-                "gtnhplanner_machines",
+                "neiplanner_machines",
                 crop() ? "MACHINES THAT HARVEST THIS CROP"
                     : bee() ? "MACHINES THAT KEEP THIS BEE"
                         : shared() ? "MACHINES THAT RUN EVERY RECIPE ON THIS CARD" : "MACHINES THAT RUN THIS RECIPE",
@@ -2952,7 +2959,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                     () -> setCoil(coil)));
         }
         if (rows.isEmpty()) return;
-        Popup.open(session.panel(), PickList.popup("gtnhplanner_coils", null, rows, true, 200), sx, sy);
+        Popup.open(session.panel(), PickList.popup("neiplanner_coils", null, rows, true, 200), sx, sy);
     }
 
     /**

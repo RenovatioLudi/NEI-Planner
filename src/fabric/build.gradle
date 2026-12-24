@@ -75,7 +75,7 @@ dependencies {
 
 // Test driver (src/smoketest): its own jar for test copies of Prism instances, never part of the published jar.
 // ./gradlew :fabric:smoketestJar (26.x, not obfuscated) or :fabric:remapSmoketestJar (1.20.1, 1.21.1)
-//   -> fabric/build/libs/gtnhplanner-smoketest-fabric-<mc>-<version>.jar
+//   -> fabric/build/libs/neiplanner-smoketest-fabric-<mc>-<version>.jar
 sourceSets {
     smoketest {
         java.srcDir '../common/src/smoketest/java'
@@ -86,7 +86,7 @@ sourceSets {
 //#if <=1.21.1
 def smoketestJar = tasks.register('smoketestJar', Jar) {
     from sourceSets.smoketest.output
-    archiveBaseName = "gtnhplanner-smoketest-fabric-${minecraft_version}"
+    archiveBaseName = "neiplanner-smoketest-fabric-${minecraft_version}"
     archiveVersion = mod_version
     archiveClassifier = 'dev'
     destinationDirectory = layout.buildDirectory.dir('devlibs')
@@ -94,14 +94,14 @@ def smoketestJar = tasks.register('smoketestJar', Jar) {
 tasks.register('remapSmoketestJar', net.fabricmc.loom.task.RemapJarTask) {
     dependsOn smoketestJar
     inputFile = smoketestJar.flatMap { it.archiveFile }
-    archiveBaseName = "gtnhplanner-smoketest-fabric-${minecraft_version}"
+    archiveBaseName = "neiplanner-smoketest-fabric-${minecraft_version}"
     archiveVersion = mod_version
     archiveClassifier = ''
 }
 //#else
 tasks.register('smoketestJar', Jar) {
     from sourceSets.smoketest.output
-    archiveBaseName = "gtnhplanner-smoketest-fabric-${minecraft_version}"
+    archiveBaseName = "neiplanner-smoketest-fabric-${minecraft_version}"
     archiveVersion = mod_version
 }
 //#endif

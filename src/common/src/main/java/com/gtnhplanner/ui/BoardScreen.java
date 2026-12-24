@@ -61,7 +61,7 @@ public final class BoardScreen extends ModularScreen {
 
     public static BoardScreen create() {
         final BoardSession session = new BoardSession();
-        final ModularPanel panel = ModularPanel.defaultPanel("gtnhplanner_board")
+        final ModularPanel panel = ModularPanel.defaultPanel("neiplanner_board")
             .fullScreenInvisible()
             .left(0)
             // Clear of NEI's search box along the bottom.
@@ -191,14 +191,14 @@ public final class BoardScreen extends ModularScreen {
                 parts,
                 "power",
                 key(
-                    () -> session.powerKey() == BoardSession.PowerKey.EU ? "EU/t" : "Amps",
+                    () -> session.powerKey().label,
                     () -> true,
-                    "Show power as EU/t, or as amps at each machine's tier",
-                    fit("EU/t", "Amps"),
-                    session::togglePowerKey,
-                    step -> session.togglePowerKey())),
-            fit("EU/t", "Amps"),
-            tight("EU/t", "Amps"));
+                    "Show power as EU/t, amps at each machine's tier, FE/t or AE/t",
+                    fit("EU/t", "Amps", "FE/t", "AE/t"),
+                    () -> session.stepPowerKey(1),
+                    session::stepPowerKey)),
+            fit("EU/t", "Amps", "FE/t", "AE/t"),
+            tight("EU/t", "Amps", "FE/t", "AE/t"));
         // Peak or average power is the overview's own key, on its machines' heading. At the far right, a group of its
         // own: the annotations key opens the empty board's menu under it (sticky note, box, arrow), what it adds
         // landing
@@ -434,7 +434,7 @@ public final class BoardScreen extends ModularScreen {
                 .of("Screenshot...", () -> com.gtnhplanner.ui.popup.ScreenshotPanel.open(panel, session, canvas)));
         com.gtnhplanner.ui.popup.Popup.open(
             panel,
-            com.gtnhplanner.ui.popup.PickList.popup("gtnhplanner_share_menu", null, rows, false, 0),
+            com.gtnhplanner.ui.popup.PickList.popup("neiplanner_share_menu", null, rows, false, 0),
             key.getArea().x,
             key.getArea().y + key.getArea().height + 4);
     }
@@ -460,7 +460,7 @@ public final class BoardScreen extends ModularScreen {
                 () -> showHelp(panel)));
         com.gtnhplanner.ui.popup.Popup.open(
             panel,
-            com.gtnhplanner.ui.popup.PickList.popup("gtnhplanner_help_menu", null, rows, false, 190),
+            com.gtnhplanner.ui.popup.PickList.popup("neiplanner_help_menu", null, rows, false, 190),
             Integer.MAX_VALUE / 2,
             parts.get("help")
                 .getArea().y
@@ -562,7 +562,7 @@ public final class BoardScreen extends ModularScreen {
         for (final String[] tip : tips)
             rows.add(new com.gtnhplanner.ui.popup.PickList.Entry(null, tip[0], tip[1], Hyb.INK, false, () -> {}));
         com.gtnhplanner.mui.screen.ModularPanel p = com.gtnhplanner.ui.popup.PickList
-            .popup("gtnhplanner_help", "HOW THE BOARD WORKS", rows, false, 300, rows.size());
+            .popup("neiplanner_help", "HOW THE BOARD WORKS", rows, false, 300, rows.size());
         com.gtnhplanner.ui.popup.Popup.open(panel, (com.gtnhplanner.ui.popup.Popup) p, 300, 24);
     }
 
@@ -1150,7 +1150,7 @@ public final class BoardScreen extends ModularScreen {
         final Tip tip = Tip.of((view.output() ? "Forced output: " : "Forced input: ") + view.name())
             .row(
                 view.output() ? "Ships out here" : "Comes in here",
-                Fmt.rate(view.extra(), session.rateUnit(), view.isFluid()));
+                Fmt.rate(view.extra(), session.rateUnit(), view.isFluid(), view.key()));
         if (found == null || found.bearers()
             .size() < 2)
             return tip
@@ -1194,7 +1194,9 @@ public final class BoardScreen extends ModularScreen {
             final Double set = model == null ? null : session.portTarget(model.node, view.output(), view.index());
             return Tip.of(view.name())
                 .sub(set != null ? "Rate set" : "Rate: the plan decides")
-                .row(view.output() ? "Gives" : "Takes", Fmt.rate(view.perSecond(), session.rateUnit(), view.isFluid()))
+                .row(
+                    view.output() ? "Gives" : "Takes",
+                    Fmt.rate(view.perSecond(), session.rateUnit(), view.isFluid(), view.key()))
                 .muted(
                     "Set it and the machine runs so this " + (view.output() ? "output gives" : "input takes")
                         + " exactly that.")
@@ -1214,12 +1216,12 @@ public final class BoardScreen extends ModularScreen {
             .sub(view.output() ? "Output" : "Input")
             .row(
                 view.output() ? chanced ? "Average output" : "Produced" : "Consumed",
-                Fmt.rate(view.perSecond(), session.rateUnit(), view.isFluid()));
+                Fmt.rate(view.perSecond(), session.rateUnit(), view.isFluid(), view.key()));
         if (chanced) tip.row("Chance", Fmt.compact(view.chance() * 100) + "%");
         // What each one cost the machine in EU, the rate key's EU reading: said here whatever the key is on.
         final CardModel owner = session.model(slot.node());
         final double each = owner == null ? Double.NaN : session.euEach(owner, view);
-        if (!Double.isNaN(each)) tip.row("Energy", Fmt.brief(each) + Fmt.euEachSuffix(view.isFluid(), owner.drawsHe()), Hyb.ENERGY);
+        if (!Double.isNaN(each)) tip.row("Energy", Fmt.brief(Fmt.energy(each, owner.unit())) + Fmt.euEachSuffix(view.isFluid(), owner.unit()), Hyb.ENERGY);
         if (stack != null) {
             // NEI's lines past the name: a formula, a material's notes, the mod. A few at most.
             final List<String> nei = stack.tooltipLines();

@@ -29,10 +29,10 @@ import com.gtnhplanner.data.flowchart.Serializer;
 public final class ChatShare {
 
     /** The client command a plan's chat line runs when clicked. */
-    public static final String COMMAND_NAME = "gtnhplanner_import";
+    public static final String COMMAND_NAME = "neiplanner_import";
 
     private static final String LABEL_LINE = "#label ";
-    private static final String DATA_LINE = "#gtnhplanner_data ";
+    private static final String DATA_LINE = "#neiplanner_data ";
     /** The most a payload may take: NEI's packet to the server holds no more. */
     private static final int MAX_PAYLOAD_CHARS = 30_000;
     private static final int MAX_NAME_CHARS = 64;

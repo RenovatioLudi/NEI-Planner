@@ -595,7 +595,7 @@ public final class PowerPicker extends ParentWidget<PowerPicker> implements Inte
                 () -> filterGroup(group)));
         Popup.open(
             getPanel(),
-            PickList.popup("gtnhplanner_power_types", null, rows, false, 170),
+            PickList.popup("neiplanner_power_types", null, rows, false, 170),
             getArea().x + at.x0(),
             getArea().y + at.y1() + 2);
     }
@@ -611,7 +611,7 @@ public final class PowerPicker extends ParentWidget<PowerPicker> implements Inte
         }
         Popup.open(
             getPanel(),
-            PickList.popup("gtnhplanner_power_tiers", null, rows, rows.size() > 10, 110),
+            PickList.popup("neiplanner_power_tiers", null, rows, rows.size() > 10, 110),
             getArea().x + at.x0(),
             getArea().y + at.y1() + 2);
     }

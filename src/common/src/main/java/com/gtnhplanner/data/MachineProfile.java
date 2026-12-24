@@ -11,11 +11,18 @@ import com.gtnhplanner.api.RecipePropertyAPI;
 import com.gtnhplanner.data.effect.EffectComputer;
 import com.gtnhplanner.data.effect.EffectResult;
 import com.gtnhplanner.nei.NEIPlanConfig;
+import com.gtnhplanner.power.Energy;
 
 import com.gtnhplanner.compat.nei.NEIClientConfig;
 
 public record MachineProfile(String id, String displayName, List<SettingDef<?>> settings,
-    EffectComputer effectComputer) {
+    EffectComputer effectComputer, Energy.Unit energyUnit) {
+
+    /** A profile that draws EU, as the original's do. */
+    public MachineProfile(final String id, final String displayName, final List<SettingDef<?>> settings,
+        final EffectComputer effectComputer) {
+        this(id, displayName, settings, effectComputer, Energy.Unit.EU);
+    }
 
     @Nonnull
     public static Builder builder(final String id, final String displayName) {
@@ -30,6 +37,8 @@ public record MachineProfile(String id, String displayName, List<SettingDef<?>> 
         private EffectComputer effectComputer=(s,ctx)->{final Object dur=ctx.properties().get(RecipePropertyAPI.DURATION_TICKS);return new EffectResult(dur instanceof
         final Number n?n.intValue():0,0,1);
     };
+
+    private Energy.Unit energyUnit = Energy.Unit.EU;
 
     private Builder(final String id, final String displayName) {
             this.id = id;
@@ -54,6 +63,12 @@ public record MachineProfile(String id, String displayName, List<SettingDef<?>> 
         return this;
     }
 
+    /** The unit its cards' draw is in. */
+    public Builder energyUnit(final Energy.Unit unit) {
+        this.energyUnit = unit;
+        return this;
+    }
+
     public Builder effect(final EffectComputer effect) {
         this.effectComputer = effect;
         return this;
@@ -61,7 +76,7 @@ public record MachineProfile(String id, String displayName, List<SettingDef<?>> 
 
     @Nonnull
     public MachineProfile build() {
-        return new MachineProfile(id, displayName, List.copyOf(settings), effectComputer);
+        return new MachineProfile(id, displayName, List.copyOf(settings), effectComputer, energyUnit);
     }
 
     }

@@ -111,7 +111,7 @@ public final class PlannerKeys {
             //#else
             final InputConstants.Type type = InputConstants.Type.KEYBOARD;
             //#endif
-            k.mapping = new KeyMapping("key.gtnhplanner." + k.id, type,
+            k.mapping = new KeyMapping("key.neiplanner." + k.id, type,
                 k.code < 0 ? InputConstants.UNKNOWN.getValue() : k.code, category);
             out.add(k.mapping);
         }

@@ -14,6 +14,7 @@ import com.gtnhplanner.data.effect.EffectResult;
 import com.gtnhplanner.data.flowchart.Node;
 import com.gtnhplanner.data.flowchart.Port;
 import com.gtnhplanner.data.flowchart.balancer.Balancer;
+import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.power.PowerModel;
 import com.gtnhplanner.power.PowerRegistry;
 import com.gtnhplanner.power.PowerSource;
@@ -55,7 +56,7 @@ public final class CardModel {
             return fluid != null;
         }
 
-        /** EU, a generator's output: drawn as a bolt and shown in EU/t. */
+        /** Energy (a generator's output, a craft's mana): drawn as a bolt. */
         public boolean isPower() {
             return com.gtnhplanner.ui.Resources.isPower(key);
         }
@@ -183,9 +184,27 @@ public final class CardModel {
         return new com.gtnhplanner.ui.gt.StructureGhosts.Needs(coil, fluids, items);
     }
 
-    /** EU/t the solved machines make (average): a generator's output, 0 on a recipe card. */
+    /**
+     * Energy a tick the solved machines make (average), in the card's unit: a generator's output, or what a mod's recipe
+     * puts out of its energy ports; 0 on any other card.
+     */
     public double madeEuPerTick() {
-        return power == null ? 0 : power.madePerMachine() * machines;
+        if (power != null) return power.madePerMachine() * machines;
+        double made = 0;
+        for (final PortView p : outputs)
+            if (com.gtnhplanner.ui.Resources.isDraw(p.key()) && unit().key.equals(p.key())) made += p.perSecond() / 20;
+        return made;
+    }
+
+    /**
+     * Mana, source or flux a second the solved machines take, or put out ({@code output}), in the card's unit: these
+     * have no draw a tick. 0 on a card of any other unit.
+     */
+    public double amountPerSecond(final boolean output) {
+        if (!unit().amount()) return 0;
+        double sum = 0;
+        for (final PortView p : output ? outputs : inputs) if (unit().key.equals(p.key())) sum += p.perSecond();
+        return sum;
     }
 
     /** Average EU/t for the solved count (the board's power key may show it as amps). */
@@ -193,16 +212,23 @@ public final class CardModel {
         return euPerTick * machines;
     }
 
-    /** Whether the card's power is in HE: an NTM machine's draw, an NTM generator's, or HE held by a custom rate. */
-    public boolean drawsHe() {
-        if (!isPower()) return node.machineConfig.profileId.startsWith(com.gtnhplanner.data.provider.NtmProvider.PREFIX);
-        return com.gtnhplanner.power.sources.Ntm.is(node.powerSource) || com.gtnhplanner.power.CustomRate.is(node)
-            && com.gtnhplanner.power.Energy.HE_KEY.equals(com.gtnhplanner.power.CustomRate.resource(node));
+    /**
+     * The unit the card's power is in: a recipe card's machine profile says it (HE on NTM's), a generator's is its
+     * source's, a custom rate's the energy it holds.
+     */
+    public Energy.Unit unit() {
+        if (!isPower()) return node.machineConfig.getProfile()
+            .energyUnit();
+        if (com.gtnhplanner.power.sources.Ntm.is(node.powerSource)) return Energy.Unit.HE;
+        final Energy.Unit held = com.gtnhplanner.power.CustomRate.is(node)
+            ? Energy.Unit.of(com.gtnhplanner.power.CustomRate.resource(node))
+            : null;
+        return held != null ? held : Energy.Unit.EU;
     }
 
     /** The unit the card's power is read in. */
     public String energyUnit() {
-        return drawsHe() ? "HE/t" : "EU/t";
+        return com.gtnhplanner.ui.theme.Fmt.powerUnit(unit()).trim();
     }
 
     /**
@@ -300,7 +326,9 @@ public final class CardModel {
                 : com.gtnhplanner.data.provider.GtceuProvider.isCard(node) ? effect.throughputFactor()
                 : gregtech ? Math.max(1, CardDefaults.intSetting(cfg, "parallels"))
                     // NTM's factories, cyclotron and arc furnace run several crafts at once.
+                    // And a mod's, where its reader says so.
                     : cfg.profileId.startsWith(com.gtnhplanner.data.provider.NtmProvider.PREFIX)
+                        || node.properties.containsKey(com.gtnhplanner.data.provider.mods.ModProvider.READ)
                         ? effect.throughputFactor()
                         : 1,
             inputs,
@@ -309,7 +337,10 @@ public final class CardModel {
             // A crop draws per harvester, not per crop: its average share (BoardSession.power has the whole draw).
             crop != null ? Math.round(
                 com.gtnhplanner.machines.game.CropCards.drawEut(node, Math.max(1, machines)) / Math.max(1, machines))
-                : effect.energyPerT(),
+                // Mana, source and flux are ports, never a draw a tick ({@link #amountPerSecond}).
+                : cfg.getProfile()
+                    .energyUnit()
+                    .amount() ? 0 : effect.energyPerT(),
             machines,
             node.isMachineCountFixed(),
             circuit(ref),

@@ -245,7 +245,7 @@ public final class FfCards {
             .makePower(recipe.powerSource(), card.machineConfigTiers());
         if (node == null) {
             ctx.report()
-                .add(Kind.UNMATCHED, recipe.name(), "a generator GTNH Planner does not know");
+                .add(Kind.UNMATCHED, recipe.name(), "a generator NEI Planner does not know");
             return null;
         }
         node.x = x;
@@ -366,7 +366,8 @@ public final class FfCards {
      */
     public static Map<String, String> customRateSettings(final boolean supply, final double perSecond,
         final String resourceKey) {
-        final boolean eu = com.gtnhplanner.power.Energy.KEY.equals(resourceKey);
+        final com.gtnhplanner.power.Energy.Unit unit = com.gtnhplanner.power.Energy.Unit.of(resourceKey);
+        final boolean eu = unit != null && !unit.amount();
         final Map<String, String> settings = new LinkedHashMap<>();
         settings.put(
             com.gtnhplanner.power.CustomRate.MODE,

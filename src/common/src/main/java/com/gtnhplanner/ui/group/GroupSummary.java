@@ -1,6 +1,7 @@
 package com.gtnhplanner.ui.group;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,20 +14,21 @@ import com.gtnhplanner.compat.mc.FluidStack;
 
 import com.gtnhplanner.data.flowchart.Graph;
 import com.gtnhplanner.data.flowchart.Groups;
+import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.ui.BoardSession;
 import com.gtnhplanner.ui.card.CardModel;
 
 /**
  * What a collapsed group's summary card says ({@code docs/design/groups.md}, "What the summary says"), from the
  * plan-wide solve over its members and the groups inside it: the machines to build (as the overview counts them), their
- * EU/t, and per resource what goes in (more used than made) and comes out (more made than used), busiest first.
+ * draw a tick by unit, and per resource what goes in (more used than made) and comes out (more made than used), busiest first.
  */
-public record GroupSummary(int machines, double euPerTick, double hePerTick, List<Flow> inputs, List<Flow> outputs) {
+public record GroupSummary(int machines, Map<Energy.Unit, Double> power, List<Flow> inputs, List<Flow> outputs) {
 
     /** One resource crossing the group's edge, a second. */
     public record Flow(String key, String name, ItemStack item, FluidStack fluid, double perSecond) {}
 
-    public static final GroupSummary EMPTY = new GroupSummary(0, 0, 0, List.of(), List.of());
+    public static final GroupSummary EMPTY = new GroupSummary(0, Map.of(), List.of(), List.of());
 
     private static final double EPS = 1e-6;
 
@@ -40,7 +42,7 @@ public record GroupSummary(int machines, double euPerTick, double hePerTick, Lis
         final Set<UUID> inside = new HashSet<>();
         for (final UUID id : Groups.descendants(g, group)) if (g.nodes.containsKey(id)) inside.add(id);
         int machines = 0;
-        double eu = 0, he = 0;
+        final Map<Energy.Unit, Double> power = new EnumMap<>(Energy.Unit.class);
         final Map<String, double[]> net = new LinkedHashMap<>();
         final Map<String, Flow> looks = new LinkedHashMap<>();
         final Set<UUID> hosts = new HashSet<>();
@@ -53,8 +55,7 @@ public record GroupSummary(int machines, double euPerTick, double hePerTick, Lis
                 && !com.gtnhplanner.power.FluidTank.is(card.node))
                 machines += (int) Math
                     .ceil(com.gtnhplanner.machines.game.CropCards.builds(card.node, card.machines) - 1e-9);
-            if (card.drawsHe()) he += session.power(card);
-            else eu += session.power(card);
+            power.merge(card.unit(), session.power(card), Double::sum);
             for (final CardModel.PortView p : card.inputs) add(session, net, looks, p, p.perSecond());
             for (final CardModel.PortView p : card.outputs) add(session, net, looks, p, -p.perSecond());
         }
@@ -68,7 +69,7 @@ public record GroupSummary(int machines, double euPerTick, double hePerTick, Lis
         }
         in.sort((a, b) -> Double.compare(b.perSecond(), a.perSecond()));
         out.sort((a, b) -> Double.compare(b.perSecond(), a.perSecond()));
-        return new GroupSummary(machines, eu, he, List.copyOf(in), List.copyOf(out));
+        return new GroupSummary(machines, power, List.copyOf(in), List.copyOf(out));
     }
 
     private static void add(final BoardSession session, final Map<String, double[]> net, final Map<String, Flow> looks,

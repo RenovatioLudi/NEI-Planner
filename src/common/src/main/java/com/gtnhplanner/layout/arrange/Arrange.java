@@ -95,7 +95,7 @@ public final class Arrange {
     private static final long POLISH_MILLIS = 8_000;
 
     /** Prints how long the searches take (the benchmark sets it). */
-    private static final boolean TIMES = Boolean.getBoolean("gtnhplanner.stages");
+    private static final boolean TIMES = Boolean.getBoolean("neiplanner.stages");
 
     private Arrange() {}
 
@@ -129,7 +129,7 @@ public final class Arrange {
         progress(input, 1, "Searching for a better layout", 0, 1);
         // The challenger and the free placement search at once, on two threads; then the two polishes do.
         final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(1, r -> {
-            final Thread t = new Thread(r, "GTNH Planner arrange");
+            final Thread t = new Thread(r, "NEI Planner arrange");
             t.setDaemon(true);
             return t;
         });

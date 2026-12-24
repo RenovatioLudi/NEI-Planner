@@ -21,7 +21,7 @@ import com.gtnhplanner.ui.theme.Fmt;
 /**
  * The player's planner settings (the top bar's gear and its unit keys): how the board looks zoomed out and shows its
  * numbers, the minimap, and the in-world views of linked machines. Kept in
- * {@code config/gtnhplanner-settings.properties}, so they carry across worlds.
+ * {@code config/neiplanner-settings.properties}, so they carry across worlds.
  */
 public final class PlannerSettings {
 
@@ -395,13 +395,19 @@ public final class PlannerSettings {
         set("board.rateEnergy", Boolean.toString(on));
     }
 
-    /** Power shown as amps at each machine's tier rather than EU/t. */
-    public static boolean powerAsAmps() {
-        return bool("board.powerAmps", false);
+    /** What the power key shows: EU/t, amps at each machine's tier, FE/t or AE/t. */
+    public static Fmt.PowerKey powerKey() {
+        final String converted = load().getProperty("board.powerConvert", "");
+        if (converted.equals(Fmt.PowerKey.FE.name())) return Fmt.PowerKey.FE;
+        if (converted.equals(Fmt.PowerKey.AE.name())) return Fmt.PowerKey.AE;
+        return bool("board.powerAmps", false) ? Fmt.PowerKey.AMPS : Fmt.PowerKey.EU;
     }
 
-    public static void setPowerAsAmps(final boolean amps) {
-        set("board.powerAmps", amps);
+    public static void setPowerKey(final Fmt.PowerKey key) {
+        load().setProperty(
+            "board.powerConvert",
+            key == Fmt.PowerKey.FE || key == Fmt.PowerKey.AE ? key.name() : "");
+        set("board.powerAmps", key == Fmt.PowerKey.AMPS);
     }
 
     /** Power summed with every machine running at once rather than on average. */
@@ -566,7 +572,7 @@ public final class PlannerSettings {
 
     private static File file() {
         if (testFile != null) return testFile;
-        return new File(Minecraft.getMinecraft().mcDataDir, "config/gtnhplanner-settings.properties");
+        return new File(Minecraft.getMinecraft().mcDataDir, "config/neiplanner-settings.properties");
     }
 
     private static synchronized Properties load() {
@@ -586,7 +592,7 @@ public final class PlannerSettings {
         final File f = file(), dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) return;
         try (Writer out = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
-            props.store(out, "GTNH Planner settings");
+            props.store(out, "NEI Planner settings");
         } catch (final IOException e) {
             GtnhPlanner.LOG.warn("Could not write {}", f, e);
         }

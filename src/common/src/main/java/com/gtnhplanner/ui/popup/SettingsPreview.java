@@ -5,7 +5,6 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
-import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.compat.gl.GL11;
 
 import com.gtnhplanner.ui.PlannerSettings;
@@ -231,8 +230,7 @@ final class SettingsPreview {
     private static void tag(final float cx, final float wy, @Nullable final PlanSnapshot.Flow f,
         @Nullable final PlanSnapshot snap) {
         if (f == null || snap == null) return;
-        final String rate = f.power() ? Fmt.power(f.perSecond() / 20) + Energy.unit(f.key())
-            : Fmt.rate(f.perSecond(), snap.rateUnit(), f.fluid() != null);
+        final String rate = Fmt.flow(f.perSecond(), f.key(), snap.rateUnit(), f.fluid() != null);
         final float scale = 0.6f;
         final int w = 4 + 12 + 3 + Hyb.width(rate) + 4, h = 16;
         GL11.glPushMatrix();

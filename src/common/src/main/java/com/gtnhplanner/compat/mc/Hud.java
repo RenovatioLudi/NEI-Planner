@@ -62,8 +62,11 @@ public final class Hud {
     private static boolean debugOpen(final net.minecraft.client.Minecraft mc) {
         //#if <=1.20.1
         return mc.options.renderDebug;
-        //#else
+        //#elif <=1.21.1
         return mc.getDebugOverlay().showDebugScreen();
+        //#else
+        // Not showDebugScreen(): that is also true while any F3 line is set to always show, such as hitboxes (F3+B).
+        return mc.debugEntries.isOverlayVisible();
         //#endif
     }
 }

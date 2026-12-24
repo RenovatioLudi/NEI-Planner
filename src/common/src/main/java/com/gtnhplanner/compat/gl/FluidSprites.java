@@ -1,6 +1,7 @@
 package com.gtnhplanner.compat.gl;
 
 import com.gtnhplanner.compat.jei.JeiFluids;
+import com.gtnhplanner.compat.jei.JeiIngredients;
 import com.gtnhplanner.compat.mc.FluidStack;
 
 //#if >=26.1.2
@@ -19,6 +20,7 @@ final class FluidSprites {
     //#else
     static void draw(final GuiGraphics g, final FluidStack fluid) {
     //#endif
-        JeiFluids.render(g, fluid.getFluid().vanilla());
+        if (fluid.getFluid().isIngredient()) JeiIngredients.render(g, fluid.getFluid().getName());
+        else JeiFluids.render(g, fluid.getFluid().vanilla());
     }
 }

@@ -372,7 +372,7 @@ public final class LibraryView extends ParentWidget<LibraryView> implements Inte
                 Hyb.RED_INK,
                 false,
                 () -> session.confirmDelete(slot, getPanel(), sx, sy)));
-        Popup.open(getPanel(), PickList.popup("gtnhplanner_my_plan", null, rows, false, 150), sx, sy);
+        Popup.open(getPanel(), PickList.popup("neiplanner_my_plan", null, rows, false, 150), sx, sy);
     }
 
     /** Esc goes straight back to the board: there is no pane to close first. */

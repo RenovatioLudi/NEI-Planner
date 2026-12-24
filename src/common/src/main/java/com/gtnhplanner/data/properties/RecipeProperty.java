@@ -25,7 +25,7 @@ public class RecipeProperty<T> {
     private final Function<T, String> displayFormatter = null;
 
     public String displayName() {
-        return StatCollector.translateToLocal("gtnhplanner.properties." + key);
+        return StatCollector.translateToLocal("neiplanner.properties." + key);
     }
 
     public String formatDisplayName(final T value) {

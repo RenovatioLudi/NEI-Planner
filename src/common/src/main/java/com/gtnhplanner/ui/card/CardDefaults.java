@@ -213,10 +213,11 @@ public final class CardDefaults {
         seedCoil(node);
     }
 
-    /** NTM's and GregTech CEu's numbers, and their furnaces on a furnace card, follow the card's machine. */
+    /** NTM's, a mod reader's and GregTech CEu's numbers, and their furnaces on a furnace card, follow the card's machine. */
     public static void followMachine(final Node node) {
         if (node.machineConfig.profileId.startsWith(com.gtnhplanner.data.provider.NtmProvider.PREFIX)
             || node.machineName.startsWith("item:hbm:") || GtceuProvider.isCard(node)
+            || node.properties.containsKey(com.gtnhplanner.data.provider.mods.ModProvider.READ)
             || node.machineName.startsWith("item:gtceu:")) node.refresh();
     }
 

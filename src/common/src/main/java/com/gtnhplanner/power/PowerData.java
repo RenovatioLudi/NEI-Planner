@@ -14,7 +14,7 @@ import com.google.gson.Gson;
 /**
  * The tables extracted from the community "GTNH Power Planner 2.9" workbook (the website's
  * {@code src/lib/power/data/power-planner-data.json}, copied verbatim to
- * {@code assets/gtnhplanner/power/}). Never hand-edit that file: it is regenerated on the website from the workbook
+ * {@code assets/neiplanner/power/}). Never hand-edit that file: it is regenerated on the website from the workbook
  * with Java corrections, and copied here.
  *
  * <p>
@@ -24,7 +24,7 @@ import com.google.gson.Gson;
  */
 public final class PowerData {
 
-    public static final String RESOURCE = "/assets/gtnhplanner/power/power-planner-data.json";
+    public static final String RESOURCE = "/assets/neiplanner/power/power-planner-data.json";
 
     private static PowerData data;
 

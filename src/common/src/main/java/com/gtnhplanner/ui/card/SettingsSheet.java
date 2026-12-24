@@ -34,7 +34,7 @@ public final class SettingsSheet extends Popup {
     private static final int ONE_COLUMN = 7;
 
     private SettingsSheet(@Nullable final BoardCanvas board, final RecipeCard card, final Sheet sheet) {
-        super("gtnhplanner_card_settings", sheet.w, sheet.h);
+        super("neiplanner_card_settings", sheet.w, sheet.h);
         child(new Body(board, card, this, sheet).pos(0, 0));
     }
 

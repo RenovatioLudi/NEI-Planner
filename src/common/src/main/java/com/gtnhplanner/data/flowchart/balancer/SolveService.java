@@ -114,7 +114,7 @@ public final class SolveService implements AutoCloseable {
     }
 
     private Thread start() {
-        final Thread thread = new Thread(this::loop, "GTNH Planner solver");
+        final Thread thread = new Thread(this::loop, "NEI Planner solver");
         thread.setDaemon(true);
         thread.setPriority(Math.max(Thread.MIN_PRIORITY, Thread.NORM_PRIORITY - 1));
         thread.start();

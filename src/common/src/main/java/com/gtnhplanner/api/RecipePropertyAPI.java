@@ -82,16 +82,17 @@ public final class RecipePropertyAPI {
         .build();
 
     /**
-     * EU as a resource ({@link Energy}): a generator's output port, per craft (a generator's craft is one second).
-     * Every EU port connects to every other; nothing consumes one, so EU wires end on drawers.
+     * Energy as a resource ({@link Energy}): a generator's output port, or what a craft consumes (mana, source), per
+     * craft. A port connects to every port of its unit.
      */
-    public static final ResourceProperty<Energy> POWER = ResourceProperty.<Energy>builder("power", new Energy(0))
-        .displayFormatter(e -> Energy.name(e.key()))
+    public static final ResourceProperty<Energy> POWER = ResourceProperty.<Energy>builder("power", new Energy(0, Energy.Unit.EU))
+        .displayFormatter(e -> e.unit.title())
         .amountFormatter(perSecond -> GuiHelper.formatRate(perSecond / 20f) + " EU/t")
         .amountExtractor(e -> (int) Math.min(Integer.MAX_VALUE, Math.round(e.perCraft)))
         .amountUpdater((e, amount) -> e.perCraft = amount)
-        .connectionChecker((a, b) -> a.he == b.he)
+        .connectionChecker((a, b) -> a.unit == b.unit)
         .hashCodeExtractor(e -> e.key().hashCode())
+        .keyExtractor(Energy::key)
         .colorProvider(e -> Energy.AMBER)
         .pinInputColor(0xFF000000 | Energy.AMBER)
         .pinOutputColor(0xFF000000 | Energy.AMBER)

@@ -32,7 +32,7 @@ public final class PlanFileMenu {
 
     /** Where Export plan file writes, beside the game's other folders. */
     public static File exports() {
-        return new File(Minecraft.getMinecraft().mcDataDir, "gtnhplanner/exports");
+        return new File(Minecraft.getMinecraft().mcDataDir, "neiplanner/exports");
     }
 
     private static File screenshots() {
@@ -61,7 +61,7 @@ public final class PlanFileMenu {
                 () -> openFile(session, f.file())));
         Popup.open(
             panel,
-            PickList.popup("gtnhplanner_plan_files", "Open plan file", rows, false, 200),
+            PickList.popup("neiplanner_plan_files", "Open plan file", rows, false, 200),
             screenX,
             screenY);
     }

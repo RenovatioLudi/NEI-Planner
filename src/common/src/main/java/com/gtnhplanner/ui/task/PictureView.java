@@ -43,7 +43,7 @@ final class PictureView extends Widget<PictureView> implements Interactable {
             w = Math.round(h * aspect);
         }
         final PictureView view = new PictureView(p, w, h);
-        final Popup popup = new Popup("gtnhplanner_task_picture", w + 2 * EDGE, h + 2 * EDGE + CAPTION) {
+        final Popup popup = new Popup("neiplanner_task_picture", w + 2 * EDGE, h + 2 * EDGE + CAPTION) {
 
             @Override
             public void drawBackground(final ModularGuiContext context, final WidgetThemeEntry<?> widgetTheme) {

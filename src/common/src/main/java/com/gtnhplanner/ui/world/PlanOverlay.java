@@ -791,8 +791,7 @@ public final class PlanOverlay {
         }
         final PlanSnapshot.Flow f = c.flow;
         final String rate = f == null ? ""
-            : f.power() ? com.gtnhplanner.ui.theme.Fmt.power(f.perSecond() / 20) + com.gtnhplanner.power.Energy.unit(f.key())
-                : com.gtnhplanner.ui.theme.Fmt.rate(f.perSecond(), snap.rateUnit(), f.fluid() != null);
+            : com.gtnhplanner.ui.theme.Fmt.flow(f.perSecond(), f.key(), snap.rateUnit(), f.fluid() != null);
         final Run r = new Run(
             c,
             new float[] { sa[0] + ox, sa[1] + oy },

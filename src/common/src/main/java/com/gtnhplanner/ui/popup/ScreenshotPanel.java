@@ -86,7 +86,7 @@ public final class ScreenshotPanel extends Widget<ScreenshotPanel> implements In
     public static void open(final ModularPanel parent, final BoardSession session, final BoardCanvas canvas) {
         final ScreenshotPanel shot = new ScreenshotPanel(session, canvas);
         final int w = shot.boxW, h = shot.boxH;
-        final Popup popup = new Popup("gtnhplanner_screenshot", w, h) {
+        final Popup popup = new Popup("neiplanner_screenshot", w, h) {
 
             @Override
             public void drawBackground(final ModularGuiContext context, final WidgetThemeEntry<?> widgetTheme) {

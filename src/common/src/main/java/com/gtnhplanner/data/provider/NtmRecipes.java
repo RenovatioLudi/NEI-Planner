@@ -1,7 +1,8 @@
 package com.gtnhplanner.data.provider;
 
+import static com.gtnhplanner.data.provider.mods.Reflect.get;
+
 import java.lang.reflect.Array;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
@@ -149,25 +150,5 @@ final class NtmRecipes {
         final List<Object> out = new ArrayList<>();
         for (int i = 0; i < Array.getLength(value); i++) out.add(Array.get(value, i));
         return out;
-    }
-
-    /** A public field, else a public method without parameters, of that name; null when there is none. */
-    private static Object get(final Object target, final String name) {
-        if (target == null) return null;
-        try {
-            final Field field = target.getClass()
-                .getField(name);
-            field.setAccessible(true);
-            return field.get(target);
-        } catch (final ReflectiveOperationException | RuntimeException none) {
-            try {
-                final Method method = target.getClass()
-                    .getMethod(name);
-                method.setAccessible(true);
-                return method.invoke(target);
-            } catch (final ReflectiveOperationException | RuntimeException missing) {
-                return null;
-            }
-        }
     }
 }

@@ -20,7 +20,7 @@ import com.gtnhplanner.ui.Resources;
 
 /**
  * The planner's sounds: made by {@code tools/sound/synth.mjs} (each balanced there against the click), named in
- * {@code assets/gtnhplanner/sounds.json}, and what plays where is {@code docs/design/sound.md}. All play at one volume,
+ * {@code assets/neiplanner/sounds.json}, and what plays where is {@code docs/design/sound.md}. All play at one volume,
  * matched to the vanilla click's, times the player's Sounds setting, under the game's master volume.
  * <p>
  * {@link #CLICK} is the fallback for anything pressed: it gives way to a sound of the same action that says more (a
@@ -108,7 +108,7 @@ public enum Sfx {
     private static SoundInstance lastClick;
 
     Sfx(final String name) {
-        this.location = new ResourceLocation("gtnhplanner", name);
+        this.location = new ResourceLocation("neiplanner", name);
     }
 
     /** Its name in sounds.json (ui.click, wire.fluid...). */
@@ -185,7 +185,7 @@ public enum Sfx {
         if (takes == null) {
             final List<ResourceLocation> found = new ArrayList<>();
             for (int k = 1; k <= 16; k++) {
-                final ResourceLocation at = new ResourceLocation("gtnhplanner", id() + "." + k);
+                final ResourceLocation at = new ResourceLocation("neiplanner", id() + "." + k);
                 if (Minecraft.getInstance()
                     .getSoundManager()
                     .getSoundEvent(at.id()) == null) break;

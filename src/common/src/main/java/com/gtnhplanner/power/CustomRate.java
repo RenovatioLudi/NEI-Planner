@@ -77,18 +77,21 @@ public final class CustomRate {
         return RATE_SETTING.value(node.powerSettings.get(RATE));
     }
 
-    /** The rate's unit as the dial shows it: L/s for a fluid, EU/t for EU, /s for an item (or nothing yet). */
+    /** The rate's unit as the dial shows it: L/s for a fluid, EU/t for EU (SU for stress), /s for an item (or nothing yet). */
     public static String unit(@Nullable final String key) {
         if (key == null) return "/s";
         if (key.startsWith("fluid:")) return "L/s";
-        if (Energy.isKey(key)) return Energy.unit(key).trim();
+        final Energy.Unit energy = Energy.Unit.of(key);
+        if (energy == Energy.Unit.SU) return energy.label;
+        if (energy != null) return energy.label + (energy.amount() ? "/s" : "/t");
         return "/s";
     }
 
     /** What it moves a second at its dial. */
     public static double perSecond(final Node node) {
         final double rate = Math.max(0, rate(node));
-        return resource(node) != null && Energy.isKey(resource(node)) ? rate * 20 : rate;
+        final Energy.Unit energy = Energy.Unit.of(resource(node));
+        return energy != null && !energy.amount() ? rate * 20 : rate;
     }
 
     /** Its port, from its settings: an output when it supplies, an input when it requests; none while empty. */
@@ -109,8 +112,9 @@ public final class CustomRate {
     /** A port for a resource key moving {@code perSecond}, exact; null when this game has no such resource. */
     @Nullable
     static Port<?> port(final String key, final double perSecond) {
-        if (Energy.isKey(key)) {
-            final Port<Energy> eu = new Port<>(RecipePropertyAPI.POWER, new Energy(perSecond, Energy.HE_KEY.equals(key)), 1f);
+        final Energy.Unit energy = Energy.Unit.of(key);
+        if (energy != null) {
+            final Port<Energy> eu = new Port<>(RecipePropertyAPI.POWER, new Energy(perSecond, energy), 1f);
             eu.setExactAmount(perSecond);
             return eu;
         }

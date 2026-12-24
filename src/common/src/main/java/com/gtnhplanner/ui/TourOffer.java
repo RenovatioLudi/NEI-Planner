@@ -13,7 +13,7 @@ import com.gtnhplanner.ui.theme.Hyb;
  */
 final class TourOffer extends Widget<TourOffer> implements Interactable {
 
-    private static final String[] LINES = { "New to GTNH Planner?", "A quick tour shows you around",
+    private static final String[] LINES = { "New to NEI Planner?", "A quick tour shows you around",
         "in about three minutes." };
     private static final String TAKE = "Take the tour", SKIP = "Not now";
     /** The tour's note: its fill and gold. */

@@ -52,14 +52,14 @@ public final class WorldPainter implements WorldShapes {
 
     //#if <=1.20.1
     private static final net.minecraft.resources.ResourceLocation WHITE = new net.minecraft.resources.ResourceLocation(
-        "gtnhplanner",
+        "neiplanner",
         "textures/white.png");
     //#elif <=1.21.1
     private static final net.minecraft.resources.ResourceLocation WHITE = net.minecraft.resources.ResourceLocation
-        .fromNamespaceAndPath("gtnhplanner", "textures/white.png");
+        .fromNamespaceAndPath("neiplanner", "textures/white.png");
     //#else
     private static final net.minecraft.resources.Identifier WHITE = net.minecraft.resources.Identifier
-        .fromNamespaceAndPath("gtnhplanner", "textures/white.png");
+        .fromNamespaceAndPath("neiplanner", "textures/white.png");
     //#endif
 
     /** A label to draw, and where ({@link WorldShapes#label}). */

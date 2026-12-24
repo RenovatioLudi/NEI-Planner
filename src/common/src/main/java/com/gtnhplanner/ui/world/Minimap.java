@@ -368,7 +368,7 @@ public final class Minimap {
             final String sign = b.rate() <= 0 ? "" : b.source() ? "-" : "+";
             final int color = b.rate() <= 0 ? Hyb.MUTED
                 : com.gtnhplanner.ui.drawer.DrawerPaint.rateInk(b.kind(), b.rate());
-            pill(sign + Fmt.brief(b.power() ? b.rate() / 20 : b.rate() * unit.perSecond), x, y, w, h, color);
+            pill(sign + Fmt.brief(Fmt.shown(b.rate(), b.energy(), unit)), x, y, w, h, color);
             LABELS.drawer(b.label(), b.x(), b.y(), b.w(), b.h(), b.source(), b.rate());
         }
     }

@@ -20,7 +20,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * The website's machine data per recipe map ({@code assets/gtnhplanner/machines/handlers.json}, written by its
+ * The website's machine data per recipe map ({@code assets/neiplanner/machines/handlers.json}, written by its
  * {@code tools/audits/export-mod-machine-data.mjs}, never hand-edited): which machines run each map, as templates the
  * dataset pipeline instantiates per recipe, and the map's recipe-level settings. A recipe built here carries exactly
  * the {@code machineHandlers} and {@code machineConfigControls} the website's own copy of it does.
@@ -232,7 +232,7 @@ public final class HandlerData {
         final List<String> names = new ArrayList<>();
         final List<String> recipeNames = new ArrayList<>();
         final List<Double> recipeVoltages = new ArrayList<>();
-        try (InputStream in = HandlerData.class.getResourceAsStream("/assets/gtnhplanner/machines/handlers.json")) {
+        try (InputStream in = HandlerData.class.getResourceAsStream("/assets/neiplanner/machines/handlers.json")) {
             if (in != null) {
                 final Gson gson = new Gson();
                 final JsonObject root = new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8))

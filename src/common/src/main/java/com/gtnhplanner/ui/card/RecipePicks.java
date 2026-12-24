@@ -41,7 +41,7 @@ final class RecipePicks {
                     () -> { if (!now) session.swapRecipe(node, c.ref()); }).searching(String.join(" ", c.drops())));
         }
         if (rows.isEmpty()) rows.add(PickList.Entry.of("No mobs in this game", () -> {}));
-        Popup.open(session.panel(), PickList.popup("gtnhplanner_mobs", "MOB IN THE SPAWNER", rows, true, 190), sx, sy);
+        Popup.open(session.panel(), PickList.popup("neiplanner_mobs", "MOB IN THE SPAWNER", rows, true, 190), sx, sy);
     }
 
     /** The crops a crop card or an empty crop farm can plant, at a screen point. */
@@ -60,6 +60,6 @@ final class RecipePicks {
                 }).searching(String.join(" ", c.drops())));
         }
         if (rows.isEmpty()) rows.add(PickList.Entry.of("No crops in this game", () -> {}));
-        Popup.open(session.panel(), PickList.popup("gtnhplanner_crops", "CROPS TO PLANT", rows, true, 190), sx, sy);
+        Popup.open(session.panel(), PickList.popup("neiplanner_crops", "CROPS TO PLANT", rows, true, 190), sx, sy);
     }
 }

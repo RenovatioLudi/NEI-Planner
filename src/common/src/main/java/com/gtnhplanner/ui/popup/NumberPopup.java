@@ -32,7 +32,7 @@ public final class NumberPopup {
     public static Popup create(final String title, final String hint, final String note, final double current,
         final double min, final double max, final DoubleConsumer commit) {
         final int width = Math.max(140, Math.max(Hyb.width(title), note == null ? 0 : Hyb.width(note)) + 16);
-        final Popup popup = new Popup("gtnhplanner_number", width, note == null ? 44 : 56);
+        final Popup popup = new Popup("neiplanner_number", width, note == null ? 44 : 56);
         final String[] text = { format(current) };
         final boolean[] focused = { false };
         final TextFieldWidget field = new SelectAllField().value(new StringValue.Dynamic(() -> text[0], typed -> {

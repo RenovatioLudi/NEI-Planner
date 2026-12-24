@@ -1,6 +1,7 @@
 package com.gtnhplanner.compat.jei;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -47,6 +48,7 @@ public final class JeiRecipes {
         HANDLERS.clear();
         FOUND.clear();
         MISSING.clear();
+        JeiIngredients.clear();
     }
 
     @SuppressWarnings("unchecked")
@@ -67,6 +69,7 @@ public final class JeiRecipes {
                     .getRecipeClass()))
                 return new GtRecipeHandler<>(category);
             if (uid.startsWith("hbm:")) return new NtmRecipeHandler<>(category);
+            if (com.gtnhplanner.data.provider.mods.ModReaders.of(uid) != null) return new ModRecipeHandler<>(category);
             // Vanilla's brewing stand takes 400 ticks whatever it brews.
             return uid.equals(RecipeTypes.BREWING.getUid()
                 .toString()) ? new FurnaceRecipeHandler<>(category, 400) : new JeiHandler<>(category);
@@ -153,28 +156,30 @@ public final class JeiRecipes {
                 }
                 final ItemStack made = ItemStack.of(stack);
                 if (made != null) items.add(made);
-            } else if (fluid == null) fluid = fluid(
-                JeiAccess.runtime()
-                    .getJeiHelpers()
-                    .getPlatformFluidHelper(),
-                typed);
+            } else if (fluid == null) fluid = fluidOrOther(typed);
         }
         if (!items.isEmpty()) return new PositionedStack(items.toArray(new ItemStack[0]));
         return fluid == null ? null : new PositionedStack(fluid);
     }
 
-    /** A listed fluid as a stack the board takes; null for anything else. */
+    /** A listed fluid or other mod's ingredient as a stack the board takes; null for an item. */
     static ItemStack display(final ITypedIngredient<?> typed) {
         if (typed.getIngredient() instanceof final net.minecraft.world.item.ItemStack stack) {
             final FluidStack icon = NtmFluidIcons.read(stack);
             return icon == null ? null : ItemStack.display(icon);
         }
+        final FluidStack fluid = fluidOrOther(typed);
+        return fluid == null ? null : ItemStack.display(fluid);
+    }
+
+    /** What is not an item: a fluid, or else another mod's own ingredient. */
+    private static FluidStack fluidOrOther(final ITypedIngredient<?> typed) {
         final FluidStack fluid = fluid(
             JeiAccess.runtime()
                 .getJeiHelpers()
                 .getPlatformFluidHelper(),
             typed);
-        return fluid == null ? null : ItemStack.display(fluid);
+        return fluid != null ? fluid : JeiIngredients.read(typed);
     }
 
     private static <T> FluidStack fluid(final IPlatformFluidHelper<T> helper, final ITypedIngredient<?> typed) {
@@ -183,11 +188,34 @@ public final class JeiRecipes {
         return typed.getIngredient(type)
             .map(value -> {
                 final long amount = amount(type, value, helper.bucketVolume());
-                return new FluidStack(
-                    Fluid.of(type.getBase(value)),
-                    (int) Math.max(0, amount * FluidStack.BUCKET / helper.bucketVolume()));
+                final int mb = (int) Math.max(0, amount * FluidStack.BUCKET / helper.bucketVolume());
+                if (varies(type, value)) {
+                    final FluidStack own = JeiIngredients.read(typed);
+                    if (own != null) {
+                        own.amount = mb;
+                        return own;
+                    }
+                }
+                return new FluidStack(Fluid.of(type.getBase(value)), mb);
             })
             .orElse(null);
+    }
+
+    /**
+     * Whether the fluid's data makes it another resource than the plain fluid, as with potions. Such a fluid is named
+     * like another mod's ingredient, so each one is wired and counted on its own.
+     */
+    private static <T> boolean varies(
+        final IIngredientTypeWithSubtypes<net.minecraft.world.level.material.Fluid, T> type, final T value) {
+        try {
+            final var helper = JeiAccess.runtime()
+                .getIngredientManager()
+                .getIngredientHelper(type);
+            return !JeiIngredients.name(helper, type, value)
+                .equals(JeiIngredients.name(helper, type, type.getDefaultIngredient(type.getBase(value))));
+        } catch (final RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     /** A viewer fluid's amount, in the loader's units. The viewer's helper only tells it since JEI 15.7. */
@@ -282,6 +310,9 @@ public final class JeiRecipes {
         final IJeiRuntime jei = JeiAccess.runtime();
         if (jei == null || !(handler instanceof final JeiHandler<?> h)) return List.of();
         final List<PositionedStack> out = new ArrayList<>();
+        final var reader = h instanceof final ModRecipeHandler<?> page
+            ? com.gtnhplanner.data.provider.mods.ModReaders.of(page.uid())
+            : null;
         jei.getRecipeManager()
             .createRecipeCatalystLookup(
                 h.category()
@@ -290,9 +321,11 @@ public final class JeiRecipes {
             .forEach(typed -> {
                 if (typed.getIngredient() instanceof final net.minecraft.world.item.ItemStack stack) {
                     final ItemStack made = ItemStack.of(stack);
-                    if (made != null) out.add(new PositionedStack(new ItemStack[] { made }));
+                    if (made != null && (reader == null || reader.runs(uid(h.category()), made)))
+                        out.add(new PositionedStack(new ItemStack[] { made }));
                 }
             });
+        if (reader != null) out.sort(Comparator.comparingInt(s -> reader.rank(uid(h.category()), s.item)));
         return out;
     }
 
@@ -373,7 +406,7 @@ public final class JeiRecipes {
             boolean found = false;
             for (int i = 0; i < left.size() && !found; i++) {
                 for (final ItemStack held : left.get(i).items) {
-                    // The same item and, for a potion, the same kind of potion.
+                    // The same item and, for a potion, a brew or a filled cell, the same kind.
                     if (held.getItem() == wanted.getItem() && held.variant()
                         .equals(wanted.variant())) {
                         left.remove(i);
@@ -409,7 +442,16 @@ public final class JeiRecipes {
         if (jei == null || stack == null) return false;
         final RecipeIngredientRole role = uses ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT;
         final List<IFocus<?>> focuses = new ArrayList<>();
-        if (stack.fluid() != null) {
+        if (stack.fluid() != null && stack.fluid()
+            .getFluid()
+            .isIngredient()) {
+            final IFocus<?> focus = JeiIngredients.focus(
+                role,
+                stack.fluid()
+                    .getFluid()
+                    .getName());
+            if (focus != null) focuses.add(focus);
+        } else if (stack.fluid() != null) {
             fluidFocus(
                 jei.getJeiHelpers()
                     .getPlatformFluidHelper(),
@@ -424,6 +466,17 @@ public final class JeiRecipes {
                 jei.getJeiHelpers()
                     .getFocusFactory()
                     .createFocus(role, VanillaTypes.ITEM_STACK, icon));
+            //#if <26.1.2
+            // Tech Reborn's pages hold a filled cell where a card shows its fluid.
+            final net.minecraft.world.item.ItemStack cell = com.gtnhplanner.compat.mc.ModVariants.cell(
+                stack.fluid()
+                    .getFluid()
+                    .vanilla());
+            if (!cell.isEmpty() && toldApart(jei, cell)) focuses.add(
+                jei.getJeiHelpers()
+                    .getFocusFactory()
+                    .createFocus(role, VanillaTypes.ITEM_STACK, cell));
+            //#endif
         } else focuses.add(
             jei.getJeiHelpers()
                 .getFocusFactory()
@@ -439,6 +492,19 @@ public final class JeiRecipes {
             .show(focuses);
         return true;
     }
+
+    //#if <26.1.2
+    /** Whether the viewer tells this cell from an empty one; the Forge port's does not, and its pages list fluids. */
+    private static boolean toldApart(final IJeiRuntime jei, final net.minecraft.world.item.ItemStack cell) {
+        final var helper = jei.getIngredientManager()
+            .getIngredientHelper(VanillaTypes.ITEM_STACK);
+        return !helper.getUniqueId(cell, mezz.jei.api.ingredients.subtypes.UidContext.Ingredient)
+            .equals(
+                helper.getUniqueId(
+                    new net.minecraft.world.item.ItemStack(cell.getItem()),
+                    mezz.jei.api.ingredients.subtypes.UidContext.Ingredient));
+    }
+    //#endif
 
     private static <T> Optional<IFocus<?>> fluidFocus(final IPlatformFluidHelper<T> helper,
         final RecipeIngredientRole role, final FluidStack fluid) {

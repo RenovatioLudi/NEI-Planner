@@ -6,3 +6,6 @@ test-mods/
 **/__pycache__/
 **/build/
 **/.gradle/
+/upstream/
+# the original's code, for tools/unit.sh
+test/unit/gtnh/

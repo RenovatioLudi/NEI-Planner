@@ -23,6 +23,7 @@ import com.gtnhplanner.mui.widget.ParentWidget;
 import com.gtnhplanner.mui.widgets.textfield.TextFieldWidget;
 import com.gtnhplanner.data.flowchart.Drawer;
 import com.gtnhplanner.data.flowchart.PinRule;
+import com.gtnhplanner.power.Energy;
 import com.gtnhplanner.ui.canvas.BoardCanvas;
 import com.gtnhplanner.ui.card.CardModel;
 import com.gtnhplanner.ui.drawer.DrawerCard;
@@ -636,32 +637,38 @@ final class OverviewRail extends ParentWidget<OverviewRail>
                 drawers.addAll(pinsFor(line, sources));
             }
             Hyb.rect(0, y, w - 1, h, hot ? HOVER : tint);
-            final boolean eu = Resources.isPower(line.key());
-            if (eu) com.gtnhplanner.ui.card.RecipeCard.euIcon(ICON_X, y + 1, ICON);
+            final boolean eu = Resources.isDraw(line.key());
+            if (Resources.isPower(line.key())) com.gtnhplanner.ui.card.RecipeCard.euIcon(ICON_X, y + 1, ICON);
             else Hyb.icon(line.item(), line.fluid(), ICON_X, y + 1, ICON, z);
             GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             // The rate key on EU: what the whole plan spends on each unit of an input or output (its embodied cost),
             // as the website's panel reads it. Never split between a plan's products: each reads all of it.
-            // A plan with no EU draw of its own, only NTM's: each unit's cost in HE.
-            final boolean he = session.totals()
-                .euAverage() == 0 && session.totals()
-                    .heAverage() > 0;
-            final double each = internal || eu || !session.energyView() ? Double.NaN
-                : Fmt.euEach(
-                    he ? session.totals()
-                        .heAverage()
-                        : session.totals()
-                            .euAverage(),
-                    amount);
+            // A plan with no EU draw of its own, only NTM's (or a mod's FE): each unit's cost in HE (or FE).
+            // In FE or AE the draws are one figure.
+            Energy.Unit costUnit = Energy.Unit.EU;
+            double draw = 0;
+            for (final Energy.Unit u : Energy.Unit.values()) {
+                if (!u.electric()) continue;
+                final double average = session.totals()
+                    .power(u)
+                    .average();
+                if (Fmt.converted()) draw += Fmt.energy(average, u);
+                else if (draw == 0 && average > 0) {
+                    costUnit = u;
+                    draw = average;
+                }
+            }
+            final double each = internal || eu || !session.energyView() ? Double.NaN : Fmt.euEach(draw, amount);
             final boolean energy = !Double.isNaN(each);
             // What the plan moves, right-aligned against the controls so the numbers line up down the list.
             final String number = energy ? Fmt.brief(each)
-                : (amount > 0 ? sign : "") + Fmt.compact(eu ? amount / 20 : amount * unit.perSecond);
+                : (amount > 0 ? sign : "")
+                    + Fmt.compact(Fmt.shown(amount, line.key(), unit));
             // The time unit is the same on every line, so it is said once, in the section's header; litres go without
             // saying; EU is in EU/t, and the EU reading wears its own.
-            final String suffix = energy ? Fmt.euEachSuffix(line.isFluid(), he)
-                : eu ? com.gtnhplanner.power.Energy.unit(line.key()) : "";
+            final String suffix = energy ? Fmt.euEachSuffix(line.isFluid(), costUnit)
+                : eu ? Fmt.flowUnit(line.key(), unit, false) : "";
             final int rateW = Hyb.width(number) + Hyb.width(suffix) + 1;
             Hyb.text(Hyb.fit(line.label(), rateRight - rateW - 4 - NAME_X), NAME_X, y + 3, hot ? Hyb.GOLD : Hyb.INK);
             Hyb.text(number, rateRight - rateW, y + 3, energy ? Hyb.ENERGY : amount > 0 ? ink : Hyb.MUTED);
@@ -1085,21 +1092,46 @@ final class OverviewRail extends ParentWidget<OverviewRail>
         // What the machines draw, in the bar beside the key; on a narrow overview the unit goes, then the figure, so
         // the
         // title, the count and the key stay whole.
-        // NTM's HE beside the EU, or alone on a plan with no EU draw.
-        final String draw = t.hePerTick() <= 0 ? Fmt.power(t.euPerTick())
-            : t.euPerTick() <= 0 ? Fmt.power(t.hePerTick())
-                : Fmt.power(t.euPerTick()) + " EU/t  " + Fmt.power(t.hePerTick());
-        final String drawUnit = t.hePerTick() <= 0 ? " EU/t" : " HE/t";
+        // NTM's HE (a mod's FE, SU) beside the EU, or alone on a plan with no EU draw.
+        // In FE or AE the EU, HE and FE are one figure.
+        final List<Energy.Unit> units = new ArrayList<>();
+        final List<Double> figures = new ArrayList<>();
+        double electric = 0, electricMade = 0;
+        for (final Energy.Unit u : Energy.Unit.values()) {
+            final BoardSession.Power p = t.power(u);
+            if (Fmt.converted() && u.electric()) {
+                electric += Fmt.energy(p.drawn(), u);
+                electricMade += Fmt.energy(p.made(), u);
+            } else if (p.drawn() > 0) {
+                units.add(u);
+                figures.add(p.drawn());
+            }
+        }
+        // EU stands for the converted figure, and for nothing at all.
+        if (electric > 0 || units.isEmpty()) {
+            units.add(0, Energy.Unit.EU);
+            figures.add(0, electric);
+        }
+        final boolean both = units.size() > 1;
+        final StringBuilder said = new StringBuilder();
+        for (int i = 0; i < units.size(); i++) said.append(Fmt.compact(figures.get(i)))
+            .append(i + 1 < units.size() ? Fmt.powerUnit(units.get(i)) + "  " : "");
+        final String draw = said.toString();
+        final String drawUnit = Fmt.powerUnit(units.get(units.size() - 1));
         final String drawn = Hyb.width(draw + drawUnit) <= px - 5 - headEnd - 4 ? draw + drawUnit
-            : t.hePerTick() > 0 && t.euPerTick() > 0 ? ""
+            : both ? ""
                 : Hyb.width(draw) <= px - 5 - headEnd - 4 ? draw : "";
         Hyb.textRight(drawn, px - 5, y - SECTION_H + 2, Hyb.MUTED);
         if (folded.contains("MACHINES")) return y + GAP;
 
-        // With generators on the board: what they make, and what is left (what the machines use is in the bar). EU and
-        // HE each on their own lines.
-        if (t.euMade() > 0) y = made(y, w, t.euMade(), t.euPerTick(), " EU/t");
-        if (t.heMade() > 0) y = made(y, w, t.heMade(), t.hePerTick(), " HE/t");
+        // With generators on the board: what they make, and what is left (what the machines use is in the bar). Each
+        // unit on its own lines.
+        if (electricMade > 0) y = made(y, w, electricMade, electric, Fmt.powerUnit(Energy.Unit.EU));
+        for (final Energy.Unit u : Energy.Unit.values()) {
+            final BoardSession.Power p = t.power(u);
+            if (p.made() > 0 && !(Fmt.converted() && u.electric()))
+                y = made(y, w, p.made(), p.drawn(), Fmt.powerUnit(u));
+        }
         if (groups.isEmpty()) {
             Hyb.text(
                 t.machines()
@@ -1222,14 +1254,21 @@ final class OverviewRail extends ParentWidget<OverviewRail>
                 // What it draws, grey beside the tier (the unit dropped when there is no room for it).
                 // A steam machine burns steam at no voltage: its steam, L/s.
                 final boolean steam = !m.tooLow() && !(m.madeEuPerTick() > 0) && !Double.isNaN(m.steamPerSecond());
+                // Mana, source and flux have no draw a tick: what it takes a second (or gives), nothing for none.
+                final boolean amount = m.unit()
+                    .amount();
+                final boolean gives = m.madeEuPerTick() > 0 || m.givenPerSecond() > 0;
+                final double second = m.givenPerSecond() > 0 ? m.givenPerSecond() : m.takenPerSecond();
                 final String eu = m.tooLow() ? "TIER!"
-                    : m.madeEuPerTick() > 0 ? "+" + Fmt.power(m.madeEuPerTick())
-                        : steam ? Fmt.compact(m.steamPerSecond()) : Fmt.power(m.euPerTick());
-                final int euInk = m.tooLow() ? Hyb.RED_INK : m.madeEuPerTick() > 0 ? 0xFFE0B04A : Hyb.MUTED;
+                    : amount ? second > 0 ? (gives ? "+" : "") + Fmt.compact(second) : ""
+                        : m.madeEuPerTick() > 0 ? "+" + Fmt.power(m.madeEuPerTick(), m.unit())
+                            : steam ? Fmt.compact(m.steamPerSecond()) : Fmt.power(m.euPerTick(), m.unit());
+                final int euInk = m.tooLow() ? Hyb.RED_INK : gives ? 0xFFE0B04A : Hyb.MUTED;
                 // Shortened to fit, never cut: the unit goes first, then the number.
                 final int room = numberRight - countW - 4 - cx;
-                final String unit = steam ? " L/s" : m.he() ? " HE/t" : " EU/t";
-                final String euText = m.tooLow() || Hyb.width(eu + unit) > room ? eu : eu + unit;
+                final String unit = steam ? " L/s"
+                    : amount ? " " + m.unit().label + Fmt.RateUnit.SECOND.suffix : Fmt.powerUnit(m.unit());
+                final String euText = m.tooLow() || eu.isEmpty() || Hyb.width(eu + unit) > room ? eu : eu + unit;
                 if (Hyb.width(euText) <= room) Hyb.text(euText, cx, y + 3, euInk);
                 hits.add(new Hit(Kind.MACHINE, 0, y, w - 1, y + ROW_H, m));
                 y += ROW_H;
@@ -1244,10 +1283,10 @@ final class OverviewRail extends ParentWidget<OverviewRail>
     private static int made(int y, final int w, final double made, final double drawn, final String unit) {
         final double net = made - drawn;
         Hyb.text("Made", 8, y + 3, Hyb.MUTED);
-        Hyb.textRight(Fmt.power(made) + unit, w - 6, y + 3, 0xFFFCD34D);
+        Hyb.textRight(Fmt.compact(made) + unit, w - 6, y + 3, 0xFFFCD34D);
         y += ROW_H;
         Hyb.text("Net", 8, y + 3, Hyb.MUTED);
-        Hyb.textRight((net >= 0 ? "+" : "-") + Fmt.power(Math.abs(net)) + unit, w - 6, y + 3,
+        Hyb.textRight((net >= 0 ? "+" : "-") + Fmt.compact(Math.abs(net)) + unit, w - 6, y + 3,
             net >= 0 ? Hyb.OK_INK : Hyb.RED_INK);
         return y + ROW_H + 2;
     }
@@ -1457,10 +1496,11 @@ final class OverviewRail extends ParentWidget<OverviewRail>
             case RATE -> {
                 final DrawerModel d = (DrawerModel) hit.data();
                 final Fmt.RateUnit unit = session.rateUnit();
+                final double perShown = d.shown(1, unit);
                 edit.start(
                     "drawer:" + d.drawer.getId(),
                     d.rule == Drawer.Rule.ANY ? 0 : d.shown(d.target, unit),
-                    v -> session.setDrawerRate(d.drawer, v / d.shown(1, unit)));
+                    v -> session.setDrawerRate(d.drawer, v / perShown));
                 getContext().focus(this);
             }
             case PEAK -> session.togglePeakPower();
@@ -1718,7 +1758,7 @@ final class OverviewRail extends ParentWidget<OverviewRail>
                 final BoardSession.TotalLine line = (BoardSession.TotalLine) hit.data();
                 yield List.of(
                     line.label(),
-                    hint + Fmt.rate(railAmount(line), unit, line.isFluid()),
+                    hint + Fmt.rate(railAmount(line), unit, line.isFluid(), line.key()),
                     hint + "Middle click: go to the cards that make or use it",
                     hint + "R, U: its recipes and uses in " + com.gtnhplanner.compat.Platform.viewer());
             }
@@ -1851,8 +1891,16 @@ final class OverviewRail extends ParentWidget<OverviewRail>
                                 .reason())
                             + ". "
                             + com.gtnhplanner.ui.card.CardFace.sentence(m.upTo()));
-                lines.add(
-                    hint + (Double.isNaN(m.steamPerSecond()) ? Fmt.power(m.euPerTick()) + (m.he() ? " HE/t " : " EU/t ")
+                if (m.unit()
+                    .amount()) {
+                    // Solved rates a second, whatever the peak switch says: no draw a tick.
+                    final String key = m.unit().key;
+                    if (m.takenPerSecond() > 0) lines.add(
+                        hint + "Takes " + Fmt.flow(m.takenPerSecond(), key, Fmt.RateUnit.SECOND, false));
+                    if (m.givenPerSecond() > 0) lines.add(
+                        hint + "Makes " + Fmt.flow(m.givenPerSecond(), key, Fmt.RateUnit.SECOND, false));
+                } else lines.add(
+                    hint + (Double.isNaN(m.steamPerSecond()) ? Fmt.power(m.euPerTick(), m.unit()) + Fmt.powerUnit(m.unit()) + " "
                         : Fmt.compact(m.steamPerSecond()) + " L/s steam ")
                         + (session.peakPower() ? "peak" : "average"));
                 lines.add(hint + "Click or middle click: go to the card");

@@ -127,7 +127,7 @@ public final class PlanAPI {
     /** Writes saves off the game thread, so an edit never waits on the disk; the newest save waiting wins. */
     private static final java.util.concurrent.ExecutorService WRITER = java.util.concurrent.Executors
         .newSingleThreadExecutor(r -> {
-            final Thread t = new Thread(r, "GTNH Planner save");
+            final Thread t = new Thread(r, "NEI Planner save");
             t.setDaemon(true);
             return t;
         });
@@ -135,7 +135,7 @@ public final class PlanAPI {
     static {
         // A save still waiting when the game closes is written before it goes.
         Runtime.getRuntime()
-            .addShutdownHook(new Thread(() -> writePending(), "GTNH Planner save on exit"));
+            .addShutdownHook(new Thread(() -> writePending(), "NEI Planner save on exit"));
     }
 
     /**
@@ -232,7 +232,7 @@ public final class PlanAPI {
     }
 
     public static File getSaveFile() {
-        return new File(folder("gtnhplanner"), "plans.dat");
+        return new File(folder("neiplanner"), "plans.dat");
     }
 
     /** Where plans were kept before the mod was renamed: read while there is no save of the new name. */
