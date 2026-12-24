@@ -5,7 +5,7 @@ inside the game. It follows release 0.2.0-beta.3 of the GT New Horizons mod and 
 Fabric) and on 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). It is client side only and isn't affiliated with
 the GTNH team.
 
-It needs JEI or NEI Rewrite to read recipes.
+It needs JEI or NEI Rewrite to read recipes. On 26.4, NeoForge must be 26.4.0.9-beta or newer.
 
 ## Using it
 
