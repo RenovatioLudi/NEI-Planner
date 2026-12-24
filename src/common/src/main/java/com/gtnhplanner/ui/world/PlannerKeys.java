@@ -56,7 +56,7 @@ public final class PlannerKeys {
         /** Its key as bound, or null when it has none. */
         @Nullable
         private InputConstants.Key bound() {
-            return mapping == null || mapping.isUnbound() ? null : InputConstants.getKey(mapping.saveString());
+            return mapping == null || mapping.isUnbound() ? null : InputConstants.getKey(keyName(mapping));
         }
 
         /** Reads the key itself, whatever the game's key table says. */
@@ -64,7 +64,8 @@ public final class PlannerKeys {
             final InputConstants.Key k = bound();
             final boolean down = k != null && k.getType() != InputConstants.Type.MOUSE
                 && Minecraft.getMinecraft()
-                    .isKeyDown(k.getValue());
+                    .isKeyDown(k.getValue())
+                && modifierHeld(mapping);
             edge = down && !was;
             was = down;
         }
@@ -131,9 +132,50 @@ public final class PlannerKeys {
         return keyLabel(net.minecraft.client.Minecraft.getInstance().options.keyShift);
     }
 
-    /** A key's name as people say it: punctuation as itself, Ctrl, Shift and Alt, else the game's. */
+    /** The bound key's name alone: newer NeoForge saves a modifier after it, as in "key.mouse.middle:CONTROL". */
+    private static String keyName(final KeyMapping mapping) {
+        final String saved = mapping.saveString();
+        final int colon = saved.indexOf(':');
+        return colon < 0 ? saved : saved.substring(0, colon);
+    }
+
+    /** The Ctrl, Shift or Alt that Forge and NeoForge bind along with a key, or null: Fabric has none. */
+    @Nullable
+    private static Enum<?> modifier(final KeyMapping mapping) {
+        try {
+            final Enum<?> modifier = (Enum<?>) mapping.getClass()
+                .getMethod("getKeyModifier")
+                .invoke(mapping);
+            return "NONE".equals(modifier.name()) ? null : modifier;
+        } catch (final ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
+    /** Whether the key's modifier is down, as the loader itself asks it; true for a key without one. */
+    private static boolean modifierHeld(final KeyMapping mapping) {
+        final Enum<?> modifier = modifier(mapping);
+        if (modifier == null) return true;
+        for (final java.lang.reflect.Method method : modifier.getDeclaringClass()
+            .getMethods()) {
+            if (!"isActive".equals(method.getName()) || method.getParameterCount() != 1) continue;
+            try {
+                return (Boolean) method.invoke(modifier, (Object) null);
+            } catch (final ReflectiveOperationException e) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * A key's name as people say it: punctuation as itself, Ctrl, Shift and Alt, else the game's. With a modifier the
+     * game's name is used, which says both.
+     */
     private static String keyLabel(final KeyMapping mapping) {
-        final String bound = mapping.saveString();
+        if (modifier(mapping) != null) return mapping.getTranslatedKeyMessage()
+            .getString();
+        final String bound = keyName(mapping);
         if (bound.endsWith("left.bracket")) return "[";
         if (bound.endsWith("right.bracket")) return "]";
         if (bound.endsWith(".minus")) return "-";
