@@ -71,6 +71,14 @@ public final class WorldView {
         return hit == null ? null : new WorldLinks.Spot(hit, INSTANCE.lookX, INSTANCE.lookY, INSTANCE.lookZ, 0);
     }
 
+    public static void clear() {
+        INSTANCE.shownGraph = null;
+        INSTANCE.shownId = null;
+        INSTANCE.shownUntil = 0;
+        INSTANCE.closing = false;
+        INSTANCE.shownPlace = null;
+    }
+
     /** Outlines a card's blocks for a while, with beams to find them by; the planner closes. */
     public static void show(final Graph graph, final UUID nodeId) {
         INSTANCE.shownGraph = graph;
@@ -93,6 +101,7 @@ public final class WorldView {
     /** Every open task's unticked locations in this world and dimension, looked at again each second. */
     private java.util.List<com.gtnhplanner.data.flowchart.Tasks.Place> taskPlaces = java.util.List.of();
     private int taskScan;
+    private int lastDim = Integer.MIN_VALUE;
 
     /**
      * Outlines a task's spot for a while, with a beam to find it by and its label and distance over it; the planner
@@ -145,6 +154,10 @@ public final class WorldView {
             return;
         }
         final int dim = World.Provider.dimensionId(mc.level);
+        if (dim != lastDim) {
+            lastDim = dim;
+            taskScan = 0;
+        }
         if (taskScan-- <= 0) {
             taskScan = 20;
             taskPlaces = PlannerSettings.taskShow() == PlannerSettings.TASK_NEVER ? java.util.List.of()
@@ -196,11 +209,14 @@ public final class WorldView {
     private java.util.List<com.gtnhplanner.data.flowchart.Tasks.Place> spots(
         @Nullable final com.gtnhplanner.data.flowchart.Tasks.Place shown) {
         final int mode = PlannerSettings.taskShow();
+        final int dim = Minecraft.getInstance().level == null ? Integer.MIN_VALUE
+            : World.Provider.dimensionId(Minecraft.getInstance().level);
         final java.util.List<com.gtnhplanner.data.flowchart.Tasks.Place> spots = new java.util.ArrayList<>();
         if (mode == PlannerSettings.TASK_ALWAYS || mode == PlannerSettings.TASK_NEAR) {
             final double near = mode == PlannerSettings.TASK_NEAR ? PlannerSettings.taskDistance() : Double.MAX_VALUE;
             for (final com.gtnhplanner.data.flowchart.Tasks.Place t : taskPlaces)
-                if (!t.equals(shown) && WorldMarks.distance(t.x(), t.y(), t.z()) <= near) spots.add(t);
+                if (t.dim() == dim && !t.equals(shown) && WorldMarks.distance(t.x(), t.y(), t.z()) <= near)
+                    spots.add(t);
         }
         return spots;
     }

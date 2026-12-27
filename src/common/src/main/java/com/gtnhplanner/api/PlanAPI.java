@@ -70,19 +70,19 @@ public final class PlanAPI {
         }
     }
 
-    /** Plans in the last save, to tell when one was deleted; -1 before the first save of the session. */
-    private static int lastSavedPlans = -1;
-    private static boolean backedUpThisSession;
+    /** Plans in the last save per file, to tell when one was deleted. */
+    private static final java.util.concurrent.ConcurrentHashMap<File, Integer> lastSavedPlans = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<File> backedUpThisSession = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * Keeps old saves in a {@code backups} folder beside the save: one per session (the state the session started
      * from), and one before any save with fewer plans than the last (a plan was deleted). The newest ten are kept.
      */
     private static void backUp(final File saveFile, final int plans) {
-        final boolean fewer = lastSavedPlans >= 0 && plans < lastSavedPlans;
-        lastSavedPlans = plans;
-        if (!saveFile.isFile() || backedUpThisSession && !fewer) return;
-        backedUpThisSession = true;
+        final File key = saveFile.getAbsoluteFile();
+        final Integer prev = lastSavedPlans.put(key, plans);
+        final boolean fewer = prev != null && plans < prev;
+        if (!saveFile.isFile() || !backedUpThisSession.add(key) && !fewer) return;
         copyToBackups(saveFile, fewer ? "-before-delete" : "");
     }
 
@@ -122,7 +122,7 @@ public final class PlanAPI {
     /** A save waiting for the writer: the file, what goes in it, and how many plans it holds. */
     private record Pending(File file, com.google.gson.JsonObject tree, int plans) {}
 
-    private static final java.util.concurrent.atomic.AtomicReference<Pending> PENDING = new java.util.concurrent.atomic.AtomicReference<>();
+    private static final java.util.concurrent.ConcurrentHashMap<File, Pending> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Writes saves off the game thread, so an edit never waits on the disk; the newest save waiting wins. */
     private static final java.util.concurrent.ExecutorService WRITER = java.util.concurrent.Executors
@@ -153,13 +153,15 @@ public final class PlanAPI {
             if (cloud != null) cloud.save(Plan.getInstance());
             return;
         }
+        final File file = getSaveFile().getAbsoluteFile();
         final Pending save = new Pending(
-            getSaveFile(),
+            file,
             Serializer.planTree(Plan.getInstance()),
             Plan.getInstance()
                 .getGraphs()
                 .size());
-        if (PENDING.getAndSet(save) == null) WRITER.execute(PlanAPI::writePending);
+        // One still waiting has its own write queued, which takes this newer one along.
+        if (PENDING.put(file, save) == null) WRITER.execute(PlanAPI::writePending);
     }
 
     /**
@@ -181,23 +183,33 @@ public final class PlanAPI {
      * a world's own plans kept while an account's are open (their cloud keys, once sent). False when it failed.
      */
     public static boolean saveLocal(final Plan plan) {
+        final File file = getSaveFile().getAbsoluteFile();
         final Pending save = new Pending(
-            getSaveFile(),
+            file,
             Serializer.planTree(plan),
             plan.getGraphs()
                 .size());
-        // Whatever was queued is older than this; the writer's queued task finds nothing left and ends.
-        PENDING.set(save);
+        // Whatever was queued for this file is older than this; the writer's queued task finds nothing left and ends.
+        PENDING.put(file, save);
         return writePending();
     }
 
     /**
-     * Writes the newest save waiting, if any: a backup first when one is due, then the file, replaced whole. True when
-     * there was nothing to write or it went down.
+     * Writes the newest save waiting for each file: a backup first when one is due, then the file, replaced whole.
+     * True when there was nothing to write or every file went down.
      */
     private static synchronized boolean writePending() {
-        final Pending save = PENDING.getAndSet(null);
-        if (save == null) return true;
+        if (PENDING.isEmpty()) return true;
+        boolean ok = true;
+        for (final File key : new java.util.ArrayList<>(PENDING.keySet())) {
+            final Pending save = PENDING.remove(key);
+            if (save == null) continue;
+            ok &= writeOne(save);
+        }
+        return ok;
+    }
+
+    private static boolean writeOne(final Pending save) {
         try {
             save.file()
                 .getParentFile()

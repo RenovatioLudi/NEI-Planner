@@ -2408,7 +2408,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
             }
             case AMPS -> {
                 if (mouseButton == 1) session.setSetting(node, "amp", Math.max(1, model.amps - 1));
-                else openAmps();
+                else if (mouseButton == 0) openAmps();
             }
             case MACHINES -> {
                 if (mouseButton == 0) openPin();

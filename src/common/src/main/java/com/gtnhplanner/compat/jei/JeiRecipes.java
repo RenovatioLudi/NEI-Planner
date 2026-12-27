@@ -187,16 +187,22 @@ public final class JeiRecipes {
             .getFluidIngredientType();
         return typed.getIngredient(type)
             .map(value -> {
+                final net.minecraft.world.level.material.Fluid base = type.getBase(value);
                 final long amount = amount(type, value, helper.bucketVolume());
-                final int mb = (int) Math.max(0, amount * FluidStack.BUCKET / helper.bucketVolume());
+                if (base == net.minecraft.world.level.material.Fluids.EMPTY || amount <= 0) return null;
+                final double exactMb = (double) amount * FluidStack.BUCKET / helper.bucketVolume();
+                final int mb = Math.max(1, (int) Math.round(exactMb));
                 if (varies(type, value)) {
                     final FluidStack own = JeiIngredients.read(typed);
                     if (own != null) {
                         own.amount = mb;
+                        if (exactMb != mb) own.exactAmount = exactMb;
                         return own;
                     }
                 }
-                return new FluidStack(Fluid.of(type.getBase(value)), mb);
+                final FluidStack made = new FluidStack(Fluid.of(base), mb);
+                if (exactMb != mb) made.exactAmount = exactMb;
+                return made;
             })
             .orElse(null);
     }
@@ -343,22 +349,67 @@ public final class JeiRecipes {
             .findFirst()
             .orElse(List.of());
         if (jei == null || outputs.isEmpty() && used.isEmpty()) return Optional.empty();
-        final IFocus<?> focus = jei.getJeiHelpers()
-            .getFocusFactory()
-            .createFocus(
-                outputs.isEmpty() ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT,
-                VanillaTypes.ITEM_STACK,
-                outputs.isEmpty() ? used.get(0) : outputs.get(0));
-        return jei.getRecipeManager()
+        final boolean byOutput = !outputs.isEmpty();
+        final net.minecraft.world.item.ItemStack keyStack = byOutput ? outputs.get(0) : used.get(0);
+        final RecipeIngredientRole role = byOutput ? RecipeIngredientRole.OUTPUT : RecipeIngredientRole.INPUT;
+        final Fluid neiFluid = neiFluid(keyStack);
+        final IFocus<?> focus;
+        if (neiFluid != null) {
+            focus = fluidFocus(
+                jei.getJeiHelpers()
+                    .getPlatformFluidHelper(),
+                role,
+                new FluidStack(neiFluid, 1)).orElse(null);
+        } else {
+            focus = jei.getJeiHelpers()
+                .getFocusFactory()
+                .createFocus(role, VanillaTypes.ITEM_STACK, keyStack);
+        }
+        if (focus == null) return Optional.empty();
+        final var mappedType = switch (title) {
+            case "Shaped Crafting", "Shapeless Crafting" -> RecipeTypes.CRAFTING;
+            case "Blast Furnace" -> RecipeTypes.BLASTING;
+            case "Smoker" -> RecipeTypes.SMOKING;
+            case "Campfire" -> RecipeTypes.CAMPFIRE_COOKING;
+            case "Smithing" -> RecipeTypes.SMITHING;
+            default -> null;
+        };
+        final List<? extends IRecipeCategory<?>> categories = jei.getRecipeManager()
             .createRecipeCategoryLookup()
             .limitFocus(List.of(focus))
             .get()
-            .filter(c -> c.getTitle()
-                .getString()
-                .equals(title))
+            .toList();
+        final Optional<RecipeHandlerRef> exact = categories.stream()
+            .filter(c -> mappedType != null ? c.getRecipeType()
+                .equals(mappedType)
+                : c.getTitle()
+                    .getString()
+                    .equals(title))
             .map(c -> shownIn(c, focus, outputs, inputs))
             .flatMap(Optional::stream)
             .findFirst();
+        if (exact.isPresent()) return exact;
+        return categories.stream()
+            .filter(c -> !(mappedType != null ? c.getRecipeType()
+                .equals(mappedType)
+                : c.getTitle()
+                    .getString()
+                    .equals(title)))
+            .map(c -> shownIn(c, focus, outputs, inputs))
+            .flatMap(Optional::stream)
+            .findFirst();
+    }
+
+    /** Decodes an NEI FluidDisplay / IngredientCarrier stack via NEI's optional API. */
+    private static Fluid neiFluid(final net.minecraft.world.item.ItemStack stack) {
+        if (!com.gtnhplanner.compat.Platform.isModLoaded("notenoughitems") || stack.isEmpty()) return null;
+        try {
+            return NeiExtras.fluidId(stack)
+                .map(com.gtnhplanner.compat.mc.FluidRegistry::getFluid)
+                .orElse(null);
+        } catch (final LinkageError | RuntimeException e) {
+            return null;
+        }
     }
 
     private static <R> Optional<RecipeHandlerRef> shownIn(final IRecipeCategory<R> category, final IFocus<?> focus,
@@ -383,8 +434,8 @@ public final class JeiRecipes {
     }
 
     /**
-     * Every stack list NEI shows has a slot of its own here, and no item slot is left over. NEI shows a fluid only as
-     * NTM's icon item; other fluid slots are not compared.
+     * Every stack list NEI shows has a slot of its own here, and no item slot is left over. NEI shows a fluid as
+     * NTM's icon item or a FluidDisplay / IngredientCarrier stack.
      */
     private static boolean holds(final List<PositionedStack> slots,
         final List<? extends List<net.minecraft.world.item.ItemStack>> shown) {
@@ -399,6 +450,12 @@ public final class JeiRecipes {
             if (icon != null) {
                 icons = true;
                 if (!take(fluids, icon)) return false;
+                continue;
+            }
+            final Fluid nf = neiFluid(stacks.get(0));
+            if (nf != null) {
+                icons = true;
+                if (!takeFluid(fluids, nf)) return false;
                 continue;
             }
             final ItemStack wanted = ItemStack.of(stacks.get(0));
@@ -418,6 +475,19 @@ public final class JeiRecipes {
             if (!found) return false;
         }
         return left.isEmpty() && (!icons || fluids.isEmpty());
+    }
+
+    /** Removes the first slot with this fluid regardless of amount; false when there is none. */
+    private static boolean takeFluid(final List<PositionedStack> slots, final Fluid fluid) {
+        for (int i = 0; i < slots.size(); i++) {
+            final com.gtnhplanner.compat.mc.FluidStack held = slots.get(i).fluid;
+            if (held.getFluid()
+                .vanilla() == fluid.vanilla()) {
+                slots.remove(i);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Removes the first slot with this much of this fluid; false when there is none. */
@@ -572,6 +642,43 @@ public final class JeiRecipes {
                     category.get()
                         .getRecipeType()));
         return true;
+    }
+
+    /** Converts a planner item or fluid stack into JEI's typed ingredient, for clickable overlays. */
+    static Optional<ITypedIngredient<?>> typed(final ItemStack stack) {
+        final IJeiRuntime jei = JeiAccess.runtime();
+        if (jei == null || stack == null) return Optional.empty();
+        if (stack.fluid() != null) {
+            if (stack.fluid()
+                .getFluid()
+                .isIngredient()) return Optional.empty();
+            return typedFluid(
+                jei.getJeiHelpers()
+                    .getPlatformFluidHelper(),
+                stack.fluid());
+        }
+        final net.minecraft.world.item.ItemStack vanilla = stack.vanilla();
+        if (vanilla.isEmpty()) return Optional.empty();
+        return jei.getIngredientManager()
+            .createTypedIngredient(VanillaTypes.ITEM_STACK, vanilla)
+            .map(t -> t);
+    }
+
+    private static <T> Optional<ITypedIngredient<?>> typedFluid(final IPlatformFluidHelper<T> helper,
+        final FluidStack fluid) {
+        final IIngredientTypeWithSubtypes<net.minecraft.world.level.material.Fluid, T> type = helper
+            .getFluidIngredientType();
+        final IJeiRuntime jei = JeiAccess.runtime();
+        return jei.getIngredientManager()
+            .getAllIngredients(type)
+            .stream()
+            .filter(v -> type.getBase(v) == fluid.getFluid()
+                .vanilla())
+            .findFirst()
+            .flatMap(
+                v -> jei.getIngredientManager()
+                    .createTypedIngredient(type, v))
+            .map(t -> t);
     }
 
     /** Whether a key is the viewer's "show recipes" ({@code uses}: "show uses") bind. */

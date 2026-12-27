@@ -35,6 +35,15 @@ public final class PlanOverlay {
 
     public static final PlanOverlay INSTANCE = new PlanOverlay();
 
+    public static void clear() {
+        INSTANCE.attention.clear();
+        INSTANCE.attentionAt = 0;
+        INSTANCE.tagSpots.clear();
+        INSTANCE.hovered = null;
+        INSTANCE.lookedAt = null;
+        INSTANCE.highlight = null;
+    }
+
     /**
      * Cards and wire tags are drawn at {@link #SIZE} of the board's size within this many blocks of the eye, and shrink
      * with distance beyond it as objects do.
@@ -1045,7 +1054,7 @@ public final class PlanOverlay {
      * top, ending in a small pin.
      */
     private static void card(final Placed p, final PlanSnapshot snap, final boolean ringed) {
-        final boolean home = p.bx >= p.left && p.bx < p.left + p.w && p.by >= p.top && p.by < p.top + p.h;
+        final boolean home = p.bx >= p.left && p.bx <= p.left + p.w && p.by >= p.top && p.by <= p.top + p.h;
         if (!home) {
             final int line = ringed ? 0x90000000 | Hyb.LIT & 0xFFFFFF : 0x90A4A8B0;
             final float ex = Math.max(p.left, Math.min(p.left + p.w, p.bx)),
@@ -1120,6 +1129,7 @@ public final class PlanOverlay {
     private static void band(final float ax, final float ay, final float bx, final float by, final float w,
         final int colour) {
         final float len = (float) Math.hypot(bx - ax, by - ay), h = w / 2;
+        if (len < 1e-4f) return;
         final float nx = -(by - ay) / len * h, ny = (bx - ax) / len * h;
         Hyb.triangle(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, colour);
         Hyb.triangle(ax + nx, ay + ny, bx - nx, by - ny, ax - nx, ay - ny, colour);

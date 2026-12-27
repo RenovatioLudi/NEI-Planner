@@ -39,7 +39,7 @@ public class Plan {
     @Nullable
     private transient String cloudAccount;
 
-    private Plan() {}
+    Plan() {}
 
     /** A signed-in account's cloud plans, none yet: the account's session fills them. */
     public static Plan cloud(final String accountId) {
@@ -248,8 +248,9 @@ public class Plan {
         leaveSandbox();
         // Plans never asked for in this world are left alone: saving would read them first, after the recipe viewer
         // has already gone, and write them back with blank cards.
-        if (INSTANCE != null) PlanAPI.save();
+        if (INSTANCE != null) PlanAPI.saveNow();
         INSTANCE = null;
+        com.gtnhplanner.ui.world.PlanSnapshot.clearWorld();
     }
 
     /** Set when the plans were to be loaded afresh while the tour stood in for them: done once it ends. */
@@ -264,8 +265,9 @@ public class Plan {
             reloadAfterTour = true;
             return;
         }
-        if (INSTANCE != null) PlanAPI.save();
+        if (INSTANCE != null) PlanAPI.saveNow();
         INSTANCE = null;
+        com.gtnhplanner.ui.world.PlanSnapshot.clearWorld();
     }
 
     /** The player's plans, the tour's sandbox aside: the ones in hand, or null when none are loaded. */

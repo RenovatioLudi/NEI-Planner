@@ -49,15 +49,28 @@ public class Graph {
     @Getter
     private String name;
 
+    public static final float MIN_ZOOM = 0.0625f;
+    public static final float MAX_ZOOM = 2f;
+
     @Getter
-    @Setter
     private float zoom = 1f;
     @Getter
-    @Setter
     private float panX;
     @Getter
-    @Setter
     private float panY;
+
+    public void setZoom(final float zoom) {
+        // Not held to the board's range: a picture of a huge plan is drawn at less than its smallest.
+        this.zoom = Float.isFinite(zoom) && zoom > 0 ? zoom : 1f;
+    }
+
+    public void setPanX(final float panX) {
+        this.panX = Float.isFinite(panX) ? panX : 0f;
+    }
+
+    public void setPanY(final float panY) {
+        this.panY = Float.isFinite(panY) ? panY : 0f;
+    }
     @Getter
     @Setter
     private boolean snapToGrid;

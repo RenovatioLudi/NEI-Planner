@@ -11,7 +11,11 @@ public final class NtmRecipeHandler<R> extends JeiHandler<R> {
 
     /** The recipe object behind a number, as NTM registered it. */
     public Object raw(final int number) {
-        return recipe(number);
+        final Object r = recipe(number);
+        //#if >=1.21.1
+        if (r instanceof final net.minecraft.world.item.crafting.RecipeHolder<?> holder) return holder.value();
+        //#endif
+        return r;
     }
 
     /** The category's path, "assembly_machine" for hbm:assembly_machine. */

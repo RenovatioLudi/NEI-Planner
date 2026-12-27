@@ -206,7 +206,13 @@ public final class PlanPicture {
             final long pw = (long) s.width * s.scale, ph = (long) s.height * s.scale;
             if (pw <= MAX_SIDE && ph <= MAX_SIDE && pw * ph <= MAX_PIXELS) break;
             if (s.scale > 1) s.scale--;
-            else s.zoom *= 0.8f;
+            else {
+                if (s.footer != null && s.footer.height() >= MAX_SIDE)
+                    throw new IllegalStateException("The plan's footer is too tall for a picture");
+                if (s.zoom < 1e-4f)
+                    throw new IllegalStateException("The plan is too big for a picture");
+                s.zoom *= 0.8f;
+            }
         }
 
         // A screenful is the planner's part of the window: the recipe viewer's list keeps its own.

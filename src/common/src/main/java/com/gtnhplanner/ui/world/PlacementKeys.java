@@ -37,6 +37,12 @@ public final class PlacementKeys {
 
     private PlacementKeys() {}
 
+    public static void clear() {
+        INSTANCE.graph = null;
+        INSTANCE.node = null;
+        INSTANCE.link = null;
+    }
+
     /** Whether sneak is held in the world, not while placing. */
     static boolean adjusting() {
         return sneaking() && PlanOverlay.on() && com.gtnhplanner.compat.mc.Minecraft.screen() == null

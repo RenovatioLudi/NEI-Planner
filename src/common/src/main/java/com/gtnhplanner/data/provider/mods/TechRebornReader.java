@@ -154,7 +154,7 @@ public final class TechRebornReader extends ModReader {
             .equals(IRON))
             return new EffectResult(0, 0, 1).exact(Math.max(1, (int) (base / config("cookingScale", 1.25))), 0);
 
-        final int overclockers = Math.min(SLOTS, MachineProfile.getInt(settings, OVERCLOCKERS, 0));
+        final int overclockers = Math.max(0, Math.min(SLOTS, MachineProfile.getInt(settings, OVERCLOCKERS, 0)));
         double speed = 0, power = 1;
         for (int i = 0; i < overclockers; i++) {
             speed = Math.min(speed + config("overclockerSpeed", 0.25), 0.99);

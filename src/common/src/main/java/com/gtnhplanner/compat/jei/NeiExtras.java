@@ -1,6 +1,7 @@
 package com.gtnhplanner.compat.jei;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.gtnhplanner.GtnhPlanner;
 import com.gtnhplanner.compat.mc.ItemStack;
@@ -36,6 +37,20 @@ public final class NeiExtras {
             else API.openUsages(item.stack());
             return true;
         });
+        try {
+            API.suppressItemZoom(screen -> screen instanceof McScreen);
+        } catch (final LinkageError ignored) {}
+        com.gtnhplanner.compat.mc.McOverlay.setBehindRenderer((behind, g, partialTicks) -> {
+            try {
+                return API.renderBehindOverlay(behind, g, partialTicks);
+            } catch (final LinkageError e) {
+                return false;
+            }
+        });
+    }
+
+    public static Optional<String> fluidId(final net.minecraft.world.item.ItemStack stack) {
+        return API.fluidId(stack);
     }
 
     public static boolean favorite(final ItemStack stack) {

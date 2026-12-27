@@ -283,7 +283,32 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         reveal = List.copyOf(ids);
     }
 
+    /**
+     * Ends what a card or drawer has in hand, since its widget is about to go. The board's own drags (panning, the
+     * selection box, a wire's dot) go on.
+     */
+    private void cancelInteractions() {
+        // Back where it was picked up: nothing else would save it there or undo it.
+        if (moveStart != null && moveStarted) place(moveStart);
+        moveStart = null;
+        moveStarted = false;
+        moveUndo = null;
+        portDrag = null;
+        dragHeard = false;
+        liftDrawer = null;
+        lifting = false;
+        snappedTo = null;
+        drawerWire = null;
+        drawerWireHeard = false;
+        carry = null;
+        carryMoved = false;
+        ghostWired = false;
+        wires.ghost(null, null, null);
+        wires.phantom(null);
+    }
+
     private void rebuildCards() {
+        cancelInteractions();
         allChildren = true;
         adding = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         try {
@@ -942,8 +967,8 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         }
         final java.util.BitSet picked = new java.util.BitSet(filedWidgets.length);
         for (final int i : filedAlways) picked.set(i);
-        final long cells = (long) (cell(x1) - cell(x0) + 1) * (cell(y1) - cell(y0) + 1);
-        if (cells > filed.size()) {
+        final long cells = ((long) cell(x1) - cell(x0) + 1L) * ((long) cell(y1) - cell(y0) + 1L);
+        if (cells <= 0 || cells > filed.size()) {
             // Zoomed far out: every filed cell is cheaper than every cell in view.
             for (final List<Integer> in : filed.values()) for (final int i : in) picked.set(i);
         } else for (int cx = cell(x0); cx <= cell(x1); cx++) for (int cy = cell(y0); cy <= cell(y1); cy++) {
@@ -1279,23 +1304,24 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         final float x0 = Math.min(boxX0, boxX1), y0 = Math.min(boxY0, boxY1);
         final float x1 = Math.max(boxX0, boxX1), y1 = Math.max(boxY0, boxY1);
         if (!com.gtnhplanner.compat.mc.GuiScreen.isCtrlKeyDown()) session.clearSelection();
-        for (final RecipeCard card : cards.values()) {
+        boolean picked = false;
+        for (final RecipeCard card : new java.util.LinkedHashSet<>(cards.values())) {
             if (card.model() == null || card.layout() == null) continue;
             final Node n = card.model().node;
             if (n.x < x1 && n.x + CardLayout.W > x0 && n.y < y1 && n.y + card.layout().height > y0)
-                session.select(n.id, true);
+                picked |= session.addToSelection(n.id);
         }
         for (final DrawerCard drawer : drawers.values()) {
             if (drawer.model() == null) continue;
             final Drawer d = drawer.model().drawer;
             if (d.getX() < x1 && d.getX() + DrawerCard.W > x0 && d.getY() < y1 && d.getY() + DrawerCard.H > y0)
-                session.select(d.getId(), true);
+                picked |= session.addToSelection(d.getId());
         }
         // A group is picked only whole (its frame, or its summary card, inside the box).
         for (final com.gtnhplanner.ui.group.GroupCard card : groupCards.values()) {
             final Area a = card.getArea();
             if (a.rx >= x0 && a.ry >= y0 && a.rx + a.width <= x1 && a.ry + a.height <= y1)
-                session.select(card.groupId, true);
+                picked |= session.addToSelection(card.groupId);
         }
         for (final com.gtnhplanner.data.flowchart.Note n : graph().getNotes()) {
             if (!com.gtnhplanner.ui.group.GroupEdits.shows(graph(), n)) continue;
@@ -1303,8 +1329,9 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
             final boolean touched = n.isBackdrop()
                 ? n.getX() >= x0 && n.getX() + n.getWidth() <= x1 && n.getY() >= y0 && n.getY() + n.getHeight() <= y1
                 : n.getX() < x1 && n.getX() + n.getWidth() > x0 && n.getY() < y1 && n.getY() + n.getHeight() > y0;
-            if (touched) session.select(n.getId(), true);
+            if (touched) picked |= session.addToSelection(n.getId());
         }
+        if (picked) Sfx.CLICK.play(0.6f, 1.15f);
     }
 
     // endregion
@@ -2144,7 +2171,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         for (final RecipeCard card : cards.values()) {
             final CardModel m = card.model();
             if (m == null || !inside(m.node.x, m.node.y, CardLayout.W, card.layout().height, wx, wy)) continue;
-            if (card.nodeId.equals(portDrag.nodeId())) return null;
+            if (card.nodeId.equals(portDrag.nodeId()) || card.sectionOf(portDrag.nodeId()) >= 0) return null;
             if (holderTakesDrag(card.nodeId)) return card.nodeId;
             for (final UUID section : session.sectionsOf(card.nodeId)) {
                 final CardModel sm = portModel(section);
@@ -2190,14 +2217,15 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         if (custom == null) return;
         final boolean supply = drag.output();
         for (final RecipeCard card : cards.values()) {
-            if (card.model() == null || card.nodeId.equals(drag.nodeId())
+            if (card.model() == null || card.nodeId.equals(drag.nodeId()) || card.sectionOf(drag.nodeId()) >= 0
                 || !inside(card.model().node.x, card.model().node.y, CardLayout.W, card.layout().height, wx, wy))
                 continue;
             final int[] hit = com.gtnhplanner.power.Holders.is(card.model().node) ? null
                 : card.portAt(!supply, wy - card.model().node.y);
             final CardModel m = hit == null ? null : card.modelOf(hit[0]);
-            final String key = m == null ? null
-                : (supply ? m.inputs : m.outputs).get(hit[1])
+            final List<CardModel.PortView> ports = m == null ? null : supply ? m.inputs : m.outputs;
+            final String key = ports == null || hit[1] < 0 || hit[1] >= ports.size() ? null
+                : ports.get(hit[1])
                     .key();
             if (key == null || key.isEmpty()) {
                 Sfx.DENY.play();
@@ -2262,7 +2290,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
             if (card.model() == null
                 || !inside(card.model().node.x, card.model().node.y, CardLayout.W, card.layout().height, wx, wy))
                 continue;
-            if (card.nodeId.equals(drag.nodeId())
+            if (card.nodeId.equals(drag.nodeId()) || card.sectionOf(drag.nodeId()) >= 0
                 || !session.dropPortOnCard(drag.nodeId(), drag.output(), drag.port(), card.nodeId)) Sfx.DENY.play();
             return;
         }
@@ -3185,6 +3213,10 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
     /** One frame of the arrange glide; at the end everything sits exactly where it was arranged. */
     private void stepGlide() {
         if (glideStart < 0) return;
+        if (graph() != arrangeGraph) {
+            glideStart = -1;
+            return;
+        }
         final float t = Math.min(1, (System.currentTimeMillis() - glideStart) / (float) GLIDE_MS);
         final float e = 1 - (1 - t) * (1 - t) * (1 - t);
         final java.util.Map<UUID, int[]> at = new HashMap<>();

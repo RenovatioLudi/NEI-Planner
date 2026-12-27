@@ -780,7 +780,7 @@ public final class BoardScreen extends ModularScreen {
         final com.gtnhplanner.mui.screen.viewport.LocatedWidget focused = screen.getContext()
             .getFocusedWidget();
         final IWidget w = focused == null ? null : focused.getElement();
-        return w != null && w.isValid()
+        return w instanceof final com.gtnhplanner.mui.api.widget.IFocusedWidget f && f.isFocused() && w.isValid()
             && w.getPanel()
                 .isOpen();
     }

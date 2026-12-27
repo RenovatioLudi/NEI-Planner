@@ -66,6 +66,18 @@ final class WorldIndex {
         changes++;
     }
 
+    public static void clear() {
+        cells = Map.of();
+        builtPlan = null;
+        builtGraphs = new Graph[0];
+        builtVersions = new long[0];
+        builtSnapshot = null;
+        builtGhosts = -1;
+        builtDim = Integer.MIN_VALUE;
+        builtChanges = -1;
+        changes++;
+    }
+
     /** The placements of a dimension whose columns come within {@code range} of (x, z), each once. */
     static List<Entry> near(final int dim, final double x, final double z, final double range) {
         final List<Entry> out = new ArrayList<>();

@@ -31,6 +31,7 @@ public class McScreen extends AbstractContainerScreen<McScreen.Menu> {
     private long pressedAt;
     private EditBox typingBox;
     private boolean typing;
+    private boolean jeiSearchFocused;
     /** Set while a resize swaps in a new screen for the same planner, which then is not closed. */
     private boolean replaced;
     /** A planner another screen has taken the place of, not yet closed: that screen may hand it back. */
@@ -82,6 +83,20 @@ public class McScreen extends AbstractContainerScreen<McScreen.Menu> {
 
     public static void open(final GuiContainer gui) {
         if (player() == null) return;
+        final Screen now = Minecraft.screen();
+        if (now instanceof final McScreen cur && cur.gui == gui) return;
+        if (covered != null && covered.gui == gui) {
+            final McScreen back = covered;
+            covered = null;
+            overPage = false;
+            back.shownAgain();
+            Minecraft.setScreen(back);
+            return;
+        }
+        if (now instanceof final McScreen live && live.gui != gui) {
+            live.replaced = true;
+            live.gui.onGuiClosed();
+        }
         closeCovered();
         // A chest or machine under the planner is shut first, or the server goes on holding it open.
         final var local = net.minecraft.client.Minecraft.getInstance().player;
@@ -153,6 +168,12 @@ public class McScreen extends AbstractContainerScreen<McScreen.Menu> {
 
     @Override
     protected void containerTick() {
+        final boolean focused = com.gtnhplanner.compat.jei.JeiRecipes.searchFocused();
+        if (focused && !jeiSearchFocused) {
+            final var screen = com.gtnhplanner.ui.Planner.screenOf(gui);
+            if (screen != null) screen.getContext().removeFocus();
+        }
+        jeiSearchFocused = focused;
         gui.updateScreen();
     }
 
@@ -414,14 +435,17 @@ public class McScreen extends AbstractContainerScreen<McScreen.Menu> {
         if (!typing) return super.getFocused();
         if (typingBox == null) {
             typingBox = new EditBox(net.minecraft.client.Minecraft.getInstance().font, 0, 0, 0, 0, Component.empty());
-            typingBox.setVisible(false);
         }
+        typingBox.setFocused(true);
         return typingBox;
     }
 
     private void textInput(final boolean wanted) {
         if (typing == wanted) return;
         typing = wanted;
+        // Off again with the cursor, or the game goes on taking text (an IME) for a box nobody types in.
+        if (!wanted && typingBox != null && !com.gtnhplanner.compat.jei.JeiRecipes.searchFocused())
+            typingBox.setFocused(false);
         // From 26.3 the keyboard only types while a screen asks for text.
         //#if >=26.3
         final var input = net.minecraft.client.Minecraft.getInstance()

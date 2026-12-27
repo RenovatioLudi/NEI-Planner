@@ -160,7 +160,7 @@ public final class ModernIndustrializationReader extends ModReader {
         max *= boost;
         if (kind.upgradable()) {
             final String upgrade = MachineProfile.getString(settings, UPGRADE, NO_UPGRADE);
-            max += upgradeEu(upgrade) * MachineProfile.getInt(settings, UPGRADES, 1);
+            max += upgradeEu(upgrade) * Math.max(1, MachineProfile.getInt(settings, UPGRADES, 1));
         }
         // A recipe above what the machine takes does not start without more upgrades: count just enough of them.
         max = Math.max(max, eu);

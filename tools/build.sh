@@ -10,6 +10,10 @@
 # The optional NEI dependency is read from ../NEI port/dist/dev by default; set NEI_DEV_DIR (or -Pnei_dev_dir) to
 # point somewhere else. Gradle runs --offline: run one build without it first on a fresh machine.
 set -u
+# no building on the owner's PC while it is held (CI builds are not on it)
+for _h in "$HOME/.local/share/PrismLauncher/qol-pc-hold" "$(dirname "$0")/../../shared/PC-HOLD"; do
+    [ -z "${CI:-}" ] && [ -e "$_h" ] && { echo "REFUSED: building on this PC is on hold: $(cat "$_h")" >&2; exit 1; }
+done
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MODID=$(sed -n 's/^mod_id *= *//p' "$ROOT/src/gradle.properties" | tr -d '[:space:]')
 LOGS=/tmp/$MODID-build

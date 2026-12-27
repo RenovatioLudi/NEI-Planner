@@ -557,14 +557,14 @@ public final class Solver {
             : values(h.extVars());
         final double floor = -ctx.heuristics.numerics().dust;
         for (final double extent : extents) {
-            if (extent < floor) {
+            if (!Double.isFinite(extent) || extent < floor) {
                 final Note note = new Note(SolverMessage.SOLVER_NEGATIVE_EXTENT, extent);
                 ctx.profiler.pointRejected("extent-min", note.describe());
                 return SolveResult.rejected(note);
             }
         }
         for (final double flow : flows) {
-            if (flow < floor) {
+            if (!Double.isFinite(flow) || flow < floor) {
                 final Note note = new Note(SolverMessage.SOLVER_NEGATIVE_FLOW, flow);
                 ctx.profiler.pointRejected("extent-min", note.describe());
                 return SolveResult.rejected(note);
@@ -583,12 +583,12 @@ public final class Solver {
             final double scale = Math.max(1.0, port.qtyPerCraft());
             final boolean claimed = inputPriority == port.input();
             if (claimed) {
-                if (Math.abs(residual) / scale > tol) {
+                if (!Double.isFinite(residual) || Math.abs(residual) / scale > tol) {
                     final Note note = new Note(SolverMessage.SOLVER_INEXACT_RESIDUAL, residual);
                     ctx.profiler.pointRejected("extent-min", note.describe());
                     return SolveResult.rejected(note);
                 }
-            } else if (residual / scale < -tol) {
+            } else if (!Double.isFinite(residual) || residual / scale < -tol) {
                 final Note note = new Note(SolverMessage.SOLVER_UNDER_SUPPLY, residual);
                 ctx.profiler.pointRejected("extent-min", note.describe());
                 return SolveResult.rejected(note);

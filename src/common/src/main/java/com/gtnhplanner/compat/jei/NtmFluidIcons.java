@@ -30,7 +30,7 @@ final class NtmFluidIcons {
         try {
             final net.minecraft.world.level.material.Fluid fluid = (net.minecraft.world.level.material.Fluid) vanilla
                 .invoke(null, type.invoke(null, stack));
-            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return null;
+            if (fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY) return null;
             final int mb = (Integer) amount.invoke(null, stack);
             // An icon without an amount stands for the fluid itself: a bucket, as a viewer's fluid is.
             return new FluidStack(Fluid.of(fluid), mb > 0 ? mb : (int) FluidStack.BUCKET);

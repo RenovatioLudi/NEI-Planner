@@ -257,12 +257,16 @@ public final class PlanMenu extends GuiScreen {
     public boolean mousePressed(final int mouseX, final int mouseY, final int button) {
         final int row = rowAt(mouseX, mouseY);
         final Runnable action = row >= 0 && button == 0 ? rows.get(row).action : null;
-        // Any click closes it; one outside does nothing else.
-        close();
-        if (action != null) {
-            Hyb.click();
-            action.run();
+        if (action == null) {
+            // Any click outside closes it and does nothing else.
+            close();
+            return true;
         }
+        final List<Row> before = rows;
+        Hyb.click();
+        action.run();
+        // If action opened another PlanMenu, McOverlay kept the overlay in place instead of closing and reopening.
+        if (rows == before) close();
         return true;
     }
 

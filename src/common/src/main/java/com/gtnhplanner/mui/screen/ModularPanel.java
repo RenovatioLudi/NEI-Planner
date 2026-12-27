@@ -160,6 +160,7 @@ public class ModularPanel extends ParentWidget<ModularPanel> implements IViewpor
     boolean onMousePressed(final int button) {
         final ModularGuiContext context = screen.getContext();
         LocatedWidget hit = LocatedWidget.EMPTY;
+        final LocatedWidget beforeFocus = context.getFocusedWidget();
         boolean result = false;
         if (hovering.isEmpty()) {
             if (closeOnOutOfBoundsClick()) {
@@ -193,7 +194,7 @@ public class ModularPanel extends ParentWidget<ModularPanel> implements IViewpor
         }
         if (screen == null) return true;
         if (result && hit.getElement() instanceof IFocusedWidget) context.focus(hit);
-        else context.removeFocus();
+        else if (context.getFocusedWidget() == beforeFocus) context.removeFocus();
         pressed = hit;
         pressedButton = button;
         held = true;

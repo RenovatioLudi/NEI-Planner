@@ -62,10 +62,24 @@ public final class PlannerKeys {
         /** Reads the key itself, whatever the game's key table says. */
         private void poll() {
             final InputConstants.Key k = bound();
-            final boolean down = k != null && k.getType() != InputConstants.Type.MOUSE
-                && Minecraft.getMinecraft()
-                    .isKeyDown(k.getValue())
-                && modifierHeld(mapping);
+            final boolean down;
+            if (k == null) {
+                down = false;
+            } else if (k.getType() == InputConstants.Type.MOUSE) {
+                //#if >=26.4
+                down = down();
+                //#else
+                down = Minecraft.getMinecraft()
+                    .isMouseDown(k.getValue()) && modifierHeld(mapping);
+                //#endif
+            //#if <=26.2
+            } else if (k.getType() == InputConstants.Type.SCANCODE) {
+                down = down();
+            //#endif
+            } else {
+                down = Minecraft.getMinecraft()
+                    .isKeyDown(k.getValue()) && modifierHeld(mapping);
+            }
             edge = down && !was;
             was = down;
         }

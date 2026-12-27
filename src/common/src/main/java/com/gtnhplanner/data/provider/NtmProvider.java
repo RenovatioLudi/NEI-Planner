@@ -132,11 +132,14 @@ public final class NtmProvider implements PropertyProvider {
     }
 
     private static NtmMachines.Family family(final String profileId) {
-        return profileId.startsWith(PREFIX)
-            ? NtmMachines.Family.valueOf(
+        if (profileId == null || !profileId.startsWith(PREFIX)) return null;
+        try {
+            return NtmMachines.Family.valueOf(
                 profileId.substring(PREFIX.length())
-                    .toUpperCase(Locale.ROOT))
-            : null;
+                    .toUpperCase(Locale.ROOT));
+        } catch (final IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Puts the card on a family's profile, its levels within what that machine takes. */
@@ -146,9 +149,12 @@ public final class NtmProvider implements PropertyProvider {
             .toLowerCase(Locale.ROOT);
         for (final SettingDef<?> def : cfg.getProfile()
             .settings()) {
-            final Object value = cfg.settings.putIfAbsent(def.key, def.defaultValue);
-            if (def.type == Integer.class && value instanceof final Number n && n.intValue() > def.maxInt)
-                cfg.settings.put(def.key, def.maxInt);
+            cfg.settings.putIfAbsent(def.key, def.defaultValue);
+            final Object value = cfg.settings.get(def.key);
+            if (def.type == Integer.class && value instanceof final Number n) {
+                final int clamped = Math.max(def.minInt, Math.min(def.maxInt, n.intValue()));
+                if (clamped != n.intValue()) cfg.settings.put(def.key, clamped);
+            }
         }
     }
 

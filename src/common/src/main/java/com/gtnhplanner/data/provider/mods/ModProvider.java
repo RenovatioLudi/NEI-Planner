@@ -63,7 +63,14 @@ public final class ModProvider implements PropertyProvider {
         final MachineConfig cfg = node.machineConfig;
         cfg.profileId = numbers.profile();
         for (final SettingDef<?> def : cfg.getProfile()
-            .settings()) cfg.settings.putIfAbsent(def.key, def.defaultValue);
+            .settings()) {
+            cfg.settings.putIfAbsent(def.key, def.defaultValue);
+            final Object value = cfg.settings.get(def.key);
+            if (def.type == Integer.class && value instanceof final Number n) {
+                final int clamped = Math.max(def.minInt, Math.min(def.maxInt, n.intValue()));
+                if (clamped != n.intValue()) cfg.settings.put(def.key, clamped);
+            }
+        }
         final int ticks = ModReader.ticks(numbers, cfg.settings);
         if (numbers.made() > 0 && ticks > 0)
             node.outputs.add(ModReader.energy(numbers.made() * ticks, numbers.unit()));

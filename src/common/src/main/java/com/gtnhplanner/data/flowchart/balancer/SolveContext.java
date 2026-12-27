@@ -503,13 +503,13 @@ public final class SolveContext {
         // all but zero (every Up to card idle) is all noise, and its noise is no negative.
         final double floor = -heuristics.numerics().dust * Math.max(1, solutionScale(extents, flows, externals));
         for (final double extent : extents) {
-            if (extent < floor) return "negative extent " + extent;
+            if (!Double.isFinite(extent) || extent < floor) return "negative extent " + extent;
         }
         for (final double flow : flows) {
-            if (flow < floor) return "negative edge flow " + flow;
+            if (!Double.isFinite(flow) || flow < floor) return "negative edge flow " + flow;
         }
         for (final double ext : externals) {
-            if (ext < floor) return "negative external " + ext;
+            if (!Double.isFinite(ext) || ext < floor) return "negative external " + ext;
         }
         for (int p = 0; p < model.connectedPorts.size(); p++) {
             final ModelData.ConnectedPort port = model.connectedPorts.get(p);
@@ -522,7 +522,7 @@ public final class SolveContext {
             // Relative to what the port carries: a simplex's rounding grows with the flows it moves, and a port moving
             // hundreds of thousands a second is not unbalanced by a millionth of an item.
             final double scale = Math.max(1.0, Math.max(port.qtyPerCraft(), Math.abs(through)));
-            if (Math.abs(residual) / scale > heuristics.numerics().validateTol) {
+            if (!Double.isFinite(residual) || Math.abs(residual) / scale > heuristics.numerics().validateTol) {
                 return "port " + (port.input() ? "in" : "out")
                     + "["
                     + port.portIndex()

@@ -83,12 +83,19 @@ public final class GhostModel {
     private static Object models;
 
     /** A structure's placement: which of its blocks stand built there, and when that was last looked at (ms). */
-    private record Spot(int x, int y, int z, int key) {}
+    private record Spot(int dim, int x, int y, int z, int key) {}
 
     private record Built(boolean[] blocks, long at) {}
 
     private static final Map<List<GtceuStructure.Part>, Map<Spot, Built>> BUILT = new IdentityHashMap<>();
     private static final long RECHECK_MS = 500;
+
+    /** Clears all cached structure cells and built-state snapshots (when leaving or reloading a world). */
+    public static void clear() {
+        CELLS.clear();
+        BUILT.clear();
+        models = null;
+    }
 
     /**
      * Adds a structure with its controller on the block (x, y, z) and its front to {@code facing}, leaving out every
@@ -116,7 +123,8 @@ public final class GhostModel {
         final List<Cell> cells = CELLS.computeIfAbsent(parts, p -> new HashMap<>())
             .computeIfAbsent(key, k -> cells(parts, turns, shade));
         final Map<Spot, Built> spots = BUILT.computeIfAbsent(parts, p -> new HashMap<>());
-        final Spot spot = new Spot(x, y, z, key);
+        final int dim = World.Provider.dimensionId(level);
+        final Spot spot = new Spot(dim, x, y, z, key);
         final long now = System.currentTimeMillis();
         Built built = spots.get(spot);
         if (built == null || now - built.at() >= RECHECK_MS) {

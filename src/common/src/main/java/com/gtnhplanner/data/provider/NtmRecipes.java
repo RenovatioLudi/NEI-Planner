@@ -31,10 +31,14 @@ final class NtmRecipes {
         List<Chanced> outputs) {}
 
     static Read read(final Object raw) {
-        // Some pages wrap the recipe with what they were listed under.
+        // Unwrap vanilla RecipeHolder on >=1.21.1 in case a caller passed it directly.
         Object recipe = raw;
-        if (get(raw, "duration") == null && get(raw, "outputItem") == null) {
-            final Object inner = get(raw, "recipe");
+        //#if >=1.21.1
+        if (recipe instanceof final net.minecraft.world.item.crafting.RecipeHolder<?> holder) recipe = holder.value();
+        //#endif
+        // Some pages wrap the recipe with what they were listed under.
+        if (get(recipe, "duration") == null && get(recipe, "outputItem") == null) {
+            final Object inner = get(recipe, "recipe");
             if (inner != null) recipe = inner;
         }
         long duration = number(get(recipe, "duration"), 0).longValue();

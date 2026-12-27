@@ -29,7 +29,11 @@ public interface PropertyProvider {
 
     private static void add(final List<Port<?>> ports, final PositionedStack ps) {
         if (ps == null) return;
-        if (ps.fluid != null) ports.add(new Port<>(RecipePropertyAPI.FLUID, ps.fluid.copy(), 1.f));
+        if (ps.fluid != null) {
+            final Port<?> port = new Port<>(RecipePropertyAPI.FLUID, ps.fluid.copy(), 1.f);
+            if (!Double.isNaN(ps.fluid.exactAmount)) port.setExactAmount(ps.fluid.exactAmount);
+            ports.add(port);
+        }
         else if (ps.item != null && ps.item.stackSize > 0)
             ports.add(new Port<>(RecipePropertyAPI.ITEM, ps.item.copy(), 1.f));
     }

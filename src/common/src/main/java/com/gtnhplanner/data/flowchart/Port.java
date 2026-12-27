@@ -153,11 +153,12 @@ public class Port<T> {
         final double exact = Double.isNaN(exactAmount) && Double.isNaN(other.exactAmount) ? Double.NaN
             : amount() + other.amount();
         final int newAmount = getAmount() + other.getAmount();
+        final double a = amount(), b = other.amount(), sum = a + b;
         // An amount-weighted average is undefined when there is no amount to weight by, and the NaN
         // chance it would leave here reaches the balancer as a NaN coefficient, where it poisons a
         // whole solve instead of failing anywhere near this line.
-        if (newAmount != 0) {
-            this.chance = (this.getAmount() * this.chance + other.getAmount() * other.chance) / newAmount;
+        if (sum != 0) {
+            this.chance = (float) ((a * this.chance + b * other.chance) / sum);
         }
         type.setAmount(value, newAmount);
         exactAmount = exact;

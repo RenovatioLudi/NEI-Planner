@@ -2,6 +2,7 @@ package com.gtnhplanner.compat.jei;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.gtnhplanner.GtnhPlanner;
 import com.gtnhplanner.compat.mc.ItemStack;
@@ -15,6 +16,7 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.runtime.IClickableIngredient;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
@@ -56,6 +58,21 @@ public final class PlannerJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         JeiAccess.set(null);
+    }
+
+    private static <I> IClickableIngredient<I> clickable(final ITypedIngredient<I> typed, final Rect2i area) {
+        return new IClickableIngredient<I>() {
+
+            @Override
+            public ITypedIngredient<I> getTypedIngredient() {
+                return typed;
+            }
+
+            @Override
+            public Rect2i getArea() {
+                return area;
+            }
+        };
     }
 
     @Override
@@ -134,6 +151,22 @@ public final class PlannerJeiPlugin implements IModPlugin {
             public List<Rect2i> getGuiExtraAreas(final McScreen screen) {
                 return JeiRecipes.parentScreen() != null ? List.of()
                     : List.of(new Rect2i(0, 0, McScreen.plannerWidth(screen.width), screen.height));
+            }
+
+            @Override
+            public Optional<IClickableIngredient<?>> getClickableIngredientUnderMouse(final McScreen screen,
+                final double mouseX, final double mouseY) {
+                final var mui = Planner.screenOf(screen.gui());
+                if (mui == null) return Optional.empty();
+                final var hovered = mui.getContext()
+                    .getHovered();
+                if (!(hovered instanceof final com.gtnhplanner.mui.integration.recipeviewer.RecipeViewerIngredientProvider provider))
+                    return Optional.empty();
+                final ItemStack stack = provider.getStackForRecipeViewer();
+                if (stack == null) return Optional.empty();
+                final var area = hovered.getArea();
+                return JeiRecipes.typed(stack)
+                    .map(typed -> clickable(typed, new Rect2i(area.x, area.y, area.width, area.height)));
             }
         });
         registration.addGhostIngredientHandler(McScreen.class, new IGhostIngredientHandler<McScreen>() {

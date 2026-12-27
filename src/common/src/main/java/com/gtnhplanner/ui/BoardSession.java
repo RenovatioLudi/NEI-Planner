@@ -1184,8 +1184,9 @@ public final class BoardSession {
 
     /** A copied card: its recipe and settings, and where it sat from the copy's top-left. */
     private record ClipNode(com.gtnhplanner.compat.nei.Recipe.RecipeId recipe, Map<String, Object> settings,
-        String machineName, boolean fixed, boolean exact, int dx, int dy, String powerSource,
-        Map<String, String> powerSettings, Map<Integer, String> picks) {}
+        String profileId, String machineName, boolean fixed, boolean exact, int dx, int dy, String powerSource,
+        Map<String, String> powerSettings, Map<Integer, String> picks, Map<Integer, Double> targetOutputs,
+        Map<Integer, Double> targetInputs, float[] inputChances, float[] outputChances) {}
 
     /**
      * A copied drawer, the copied cards' ports it was linked to as {card index in the copy, port}, and each link's dots
@@ -1207,11 +1208,16 @@ public final class BoardSession {
 
     /** Copies the selected cards, drawers and notes with the wires among them; false when nothing is selected. */
     public boolean copySelection() {
+        final List<UUID> ids = new ArrayList<>();
+        for (final UUID id : selection) for (final UUID s : sectionsOf(id)) if (!ids.contains(s)) ids.add(s);
+        for (final UUID id : new ArrayList<>(ids)) if (graph.boardGroups.containsKey(id))
+            for (final UUID inside : com.gtnhplanner.data.flowchart.Groups.descendants(graph, id))
+                if (!ids.contains(inside)) ids.add(inside);
         int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE;
         final List<Node> nodes = new ArrayList<>();
         final List<Drawer> drawers = new ArrayList<>();
         final List<com.gtnhplanner.data.flowchart.Note> notes = new ArrayList<>();
-        for (final UUID id : selection) {
+        for (final UUID id : ids) {
             final Node n = graph.nodes.get(id);
             if (n != null) {
                 nodes.add(n);
@@ -1239,10 +1245,15 @@ public final class BoardSession {
         final List<ClipNode> clipNodes = new ArrayList<>();
         for (final Node n : nodes) {
             index.put(n.id, clipNodes.size());
+            final float[] inChances = new float[n.inputs.size()];
+            for (int i = 0; i < n.inputs.size(); i++) inChances[i] = n.inputs.get(i).getChance();
+            final float[] outChances = new float[n.outputs.size()];
+            for (int i = 0; i < n.outputs.size(); i++) outChances[i] = n.outputs.get(i).getChance();
             clipNodes.add(
                 new ClipNode(
                     n.recipeId,
                     new HashMap<>(n.machineConfig.settings),
+                    n.machineConfig.profileId,
                     n.machineName,
                     n.isMachineCountFixed(),
                     n.isMachineCountExact(),
@@ -1250,7 +1261,11 @@ public final class BoardSession {
                     n.y - y0,
                     n.powerSource,
                     new LinkedHashMap<>(n.powerSettings),
-                    new HashMap<>(n.inputPicks)));
+                    new HashMap<>(n.inputPicks),
+                    new LinkedHashMap<>(n.targetOutputRates),
+                    new LinkedHashMap<>(n.targetInputRates),
+                    inChances,
+                    outChances));
         }
         final List<ClipEdge> edges = new ArrayList<>();
         for (final Edge e : graph.getEdges()) {
@@ -1319,8 +1334,17 @@ public final class BoardSession {
             if (c.powerSource() != null) {
                 final Node n = Node
                     .power(c.powerSource(), c.powerSettings(), snap(worldX + c.dx()), snap(worldY + c.dy()));
+                n.machineConfig.settings.clear();
+                n.machineConfig.settings.putAll(c.settings());
+                if (c.profileId() != null) n.machineConfig.profileId = c.profileId();
                 n.setMachineCountFixed(c.fixed());
                 n.setMachineCountExact(c.exact());
+                n.targetOutputRates.putAll(c.targetOutputs());
+                n.targetInputRates.putAll(c.targetInputs());
+                for (int i = 0; i < Math.min(n.inputs.size(), c.inputChances().length); i++)
+                    n.inputs.get(i).setChance(c.inputChances()[i]);
+                for (int i = 0; i < Math.min(n.outputs.size(), c.outputChances().length); i++)
+                    n.outputs.get(i).setChance(c.outputChances()[i]);
                 made.add(n);
                 continue;
             }
@@ -1332,11 +1356,18 @@ public final class BoardSession {
             final Node n = new Node(ref.handler, ref.recipeIndex, snap(worldX + c.dx()), snap(worldY + c.dy()));
             n.machineConfig.settings.clear();
             n.machineConfig.settings.putAll(c.settings());
+            if (c.profileId() != null) n.machineConfig.profileId = c.profileId();
             n.machineName = c.machineName();
             n.setMachineCountFixed(c.fixed());
             n.setMachineCountExact(c.exact());
             n.inputPicks.putAll(c.picks());
             n.applyPicks();
+            n.targetOutputRates.putAll(c.targetOutputs());
+            n.targetInputRates.putAll(c.targetInputs());
+            for (int i = 0; i < Math.min(n.inputs.size(), c.inputChances().length); i++)
+                n.inputs.get(i).setChance(c.inputChances()[i]);
+            for (int i = 0; i < Math.min(n.outputs.size(), c.outputChances().length); i++)
+                n.outputs.get(i).setChance(c.outputChances()[i]);
             CardDefaults.followMachine(n);
             made.add(n);
         }
@@ -1635,6 +1666,11 @@ public final class BoardSession {
             selection.clear();
             selection.add(id);
         } else if (!selection.remove(id)) selection.add(id);
+    }
+
+    /** Adds an item to the selection without toggling or playing a sound (for box-select). */
+    public boolean addToSelection(final UUID id) {
+        return selection.add(id);
     }
 
     public boolean isSelected(final UUID id) {

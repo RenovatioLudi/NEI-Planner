@@ -127,6 +127,7 @@ public final class Overclock {
 
     /** Whole power-of-four steps that fit in {@code ratio}: 0 under 4. */
     static int floorLog4(final double ratio) {
+        if (!Double.isFinite(ratio)) return 0;
         int steps = 0;
         for (double power = 4; power <= ratio; power *= 4) steps++;
         return steps;

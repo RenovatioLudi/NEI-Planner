@@ -263,7 +263,7 @@ public final class GtceuMachines {
             : Math.max(1, (int) (duration * oc.durationMultiplier));
         volts = (long) (volts * oc.voltageMultiplier);
 
-        if (kind == Kind.CRACKER && s.coilTier() > 0) volts = (long) (volts * (1.0 - s.coilTier() * 0.1));
+        if (kind == Kind.CRACKER && s.coilTier() > 0) volts = (long) (volts * Math.max(0.1, 1.0 - s.coilTier() * 0.1));
         if (kind == Kind.PYROLYSE) {
             final double m = s.coilTier() == 0 ? 4.0 / 3.0 : 2.0 / (s.coilTier() + 1);
             ticks = Math.max(1, (int) (ticks * m));

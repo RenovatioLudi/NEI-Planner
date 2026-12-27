@@ -149,8 +149,10 @@ public final class GtceuGame {
                 Ingredient item = null;
                 final List<Fluid> fluids = new ArrayList<>();
                 if (content instanceof final Ingredient ingredient) item = ingredient;
+                else if (get(content, "ingredient") instanceof final Ingredient unwrapped) item = unwrapped;
                 else {
-                    final Object stacks = get(content, "getStacks");
+                    Object stacks = get(content, "getStacks");
+                    if (stacks == null) stacks = get(content, "getFluids");
                     if (stacks != null && stacks.getClass()
                         .isArray()) {
                         for (int i = 0; i < Array.getLength(stacks); i++) {

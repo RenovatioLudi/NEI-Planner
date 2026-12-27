@@ -8,6 +8,8 @@ public final class FluidStack {
 
     private final Fluid fluid;
     public int amount;
+    /** Exact millibuckets when fractional (e.g. Fabric's 81000 droplets/bucket); NaN when integer {@link #amount}. */
+    public double exactAmount = Double.NaN;
 
     public FluidStack(final Fluid fluid, final int amount) {
         this.fluid = fluid;
@@ -31,7 +33,9 @@ public final class FluidStack {
     }
 
     public FluidStack copy() {
-        return new FluidStack(fluid, amount);
+        final FluidStack copy = new FluidStack(fluid, amount);
+        copy.exactAmount = exactAmount;
+        return copy;
     }
 
     @Override

@@ -162,10 +162,14 @@ public final class PlanImage {
                 if (zero > start
                     && KEYWORD.equals(new String(png, (int) start, zero - (int) start, StandardCharsets.ISO_8859_1))) {
                     final byte[] text = Arrays.copyOfRange(png, zero + 1, (int) end);
-                    return new String(
-                        Base64.getMimeDecoder()
-                            .decode(text),
-                        StandardCharsets.UTF_8);
+                    try {
+                        return new String(
+                            Base64.getMimeDecoder()
+                                .decode(text),
+                            StandardCharsets.UTF_8);
+                    } catch (final IllegalArgumentException ignored) {
+                        return null;
+                    }
                 }
             }
             if ("IEND".equals(type)) break;
@@ -211,6 +215,7 @@ public final class PlanImage {
         final BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
         if (image == null) return null;
         final int w = image.getWidth(), h = image.getHeight();
+        if (w <= 0 || h <= 0 || (long) w * h > (long) MAX_SIDE * MAX_SIDE) return null;
         final int[] argb = image.getRGB(0, 0, w, h, null, 0, w);
         final byte[] rgb = new byte[argb.length * 3];
         for (int i = 0; i < argb.length; i++) {
@@ -267,11 +272,17 @@ public final class PlanImage {
         return out.toByteArray();
     }
 
+    /** A decoded plan bigger than this is not a plan; stops a hostile stream from inflating without end. */
+    private static final int MAX_JSON_BYTES = 64 << 20;
+
     private static byte[] gunzip(final byte[] bytes) throws IOException {
         try (GZIPInputStream z = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
             final byte[] buffer = new byte[8192];
-            for (int n; (n = z.read(buffer)) > 0;) out.write(buffer, 0, n);
+            for (int n; (n = z.read(buffer)) > 0;) {
+                if (out.size() + n > MAX_JSON_BYTES) throw new IOException("Plan image payload is too large.");
+                out.write(buffer, 0, n);
+            }
             return out.toByteArray();
         }
     }

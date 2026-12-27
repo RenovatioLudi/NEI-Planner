@@ -112,6 +112,24 @@ public final class Minecraft {
         //#endif
     }
 
+    public boolean isMouseDown(final int button) {
+        //#if >=26.4
+        return false;
+        //#elif >=26.3
+        final var mouse = mc().mouseHandler;
+        return switch (button) {
+            case InputConstants.MOUSE_BUTTON_LEFT -> mouse.isLeftPressed();
+            case InputConstants.MOUSE_BUTTON_RIGHT -> mouse.isRightPressed();
+            case InputConstants.MOUSE_BUTTON_MIDDLE -> mouse.isMiddlePressed();
+            default -> false;
+        };
+        //#elif >=26.1.2
+        return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc().getWindow().handle(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        //#else
+        return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc().getWindow().getWindow(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        //#endif
+    }
+
     public boolean isInventoryKey(final int code) {
         //#if >=26.4
         return mc().options.keyInventory.matches(new net.minecraft.client.input.KeyEvent(code, 0, 0, false));

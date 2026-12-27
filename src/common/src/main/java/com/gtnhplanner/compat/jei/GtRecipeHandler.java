@@ -11,6 +11,10 @@ public final class GtRecipeHandler<R> extends JeiHandler<R> {
 
     /** The GTRecipe behind a number. */
     public Object raw(final int number) {
-        return recipe(number);
+        final Object r = recipe(number);
+        //#if >=1.21.1
+        if (r instanceof final net.minecraft.world.item.crafting.RecipeHolder<?> holder) return holder.value();
+        //#endif
+        return r;
     }
 }

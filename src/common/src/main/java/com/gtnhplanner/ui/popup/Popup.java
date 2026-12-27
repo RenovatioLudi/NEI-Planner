@@ -78,7 +78,10 @@ public class Popup extends ModularPanel {
         final java.util.function.Supplier<int[]> at) {
         if (parent == null) return;
         PENDING.add(() -> {
-            if (!parent.isOpen()) return;
+            if (!parent.isOpen()) {
+                if (popup.toggleKey != null) TOGGLED.remove(popup.toggleKey, popup);
+                return;
+            }
             final int w = popup.popupW, h = popup.popupH;
             final int[] r = room(parent), want = at.get();
             popup.pos(

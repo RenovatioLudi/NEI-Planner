@@ -71,9 +71,11 @@ public final class JeiIngredients {
         final T value = typed.getIngredient();
         final IIngredientHelper<T> helper = jei.getIngredientManager()
             .getIngredientHelper(type);
+        final long amt = amount(helper, value);
+        if (amt <= 0) return null;
         final String name = name(helper, type, value);
         KNOWN.putIfAbsent(name, new Known<>(type, value));
-        return new FluidStack(Fluid.other(name), (int) Math.min(Integer.MAX_VALUE, amount(helper, value)));
+        return new FluidStack(Fluid.other(name), (int) Math.min(Integer.MAX_VALUE, amt));
     }
 
     private static String prefix(final IIngredientType<?> type) {
@@ -128,7 +130,9 @@ public final class JeiIngredients {
             final Method own = value.getClass()
                 .getMethod("getTag");
             own.setAccessible(true);
-            if (own.invoke(value) instanceof final CompoundTag tag && tag.contains("Potion"))
+            Object got = own.invoke(value);
+            if (got instanceof final java.util.Optional<?> opt) got = opt.orElse(null);
+            if (got instanceof final CompoundTag tag && tag.contains("Potion"))
                 return tag.getString("Potion");
         } catch (final ReflectiveOperationException | RuntimeException ignored) {}
         //#endif
@@ -148,7 +152,7 @@ public final class JeiIngredients {
         //#endif
     }
 
-    /** The amount in mB; 1 for an ingredient that has none. */
+    /** The amount in mB; 1 for an ingredient that reports none, 0 when it explicitly reports <= 0. */
     private static <T> long amount(final IIngredientHelper<T> helper, final T value) {
         try {
             final long said = helper.getAmount(value);

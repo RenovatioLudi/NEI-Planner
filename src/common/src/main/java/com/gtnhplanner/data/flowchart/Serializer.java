@@ -98,9 +98,12 @@ public final class Serializer {
         } catch (final com.google.gson.JsonParseException e) {
             return null;
         }
-        return root != null && root.has("neiplanner") && root.has("plan") ? jsonToGraph(root.getAsJsonObject("plan"))
-            : null;
+        return root != null && root.has("neiplanner") && root.has("plan") && root.get("plan")
+            .isJsonObject() ? jsonToGraph(root.getAsJsonObject("plan")) : null;
     }
+
+    /** A decoded flowchart JSON bigger than this is not a plan; stops a hostile stream from inflating without end. */
+    private static final int MAX_JSON_BYTES = 64 << 20;
 
     /**
      * Decodes a compressed base64 string back to a Graph.
@@ -111,16 +114,18 @@ public final class Serializer {
             final byte[] bytes = Base64.getDecoder()
                 .decode(data);
             final ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
-            final StringBuilder json = new StringBuilder();
-            try (final GZIPInputStream gzip = new GZIPInputStream(bais);
-                final InputStreamReader reader = new InputStreamReader(gzip, StandardCharsets.UTF_8)) {
-                final char[] buf = new char[4096];
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (final GZIPInputStream gzip = new GZIPInputStream(bais)) {
+                final byte[] buf = new byte[8192];
                 int len;
-                while ((len = reader.read(buf)) != -1) {
-                    json.append(buf, 0, len);
+                while ((len = gzip.read(buf)) != -1) {
+                    if (out.size() + len > MAX_JSON_BYTES)
+                        throw new IllegalArgumentException("Decoded flowchart is too large");
+                    out.write(buf, 0, len);
                 }
             }
-            final JsonObject root = GSON.fromJson(json.toString(), JsonObject.class);
+            final JsonObject root = GSON.fromJson(out.toString(StandardCharsets.UTF_8), JsonObject.class);
+            if (root == null) throw new IllegalArgumentException("Empty flowchart JSON");
             return jsonToGraph(root);
         } catch (final Exception e) {
             throw new RuntimeException("Failed to decode flowchart", e);
@@ -222,29 +227,32 @@ public final class Serializer {
      */
     @Nonnull
     public static Plan decodePlan(final String json) {
-        final Plan plan = GSON.fromJson(json, Plan.class);
+        final Plan parsed = GSON.fromJson(json, Plan.class);
+        final Plan plan = parsed != null ? parsed : new Plan();
 
         // graphs need to be decoded
         final JsonObject root = GSON.fromJson(json, JsonObject.class);
-        if (root.has("graphs")) {
+        if (root != null && root.has("graphs") && root.get("graphs")
+            .isJsonArray()) {
             for (final JsonElement elem : root.getAsJsonArray("graphs")) {
+                if (!elem.isJsonObject()) continue;
                 final JsonObject obj = elem.getAsJsonObject();
-                final String name = obj.has("name") ? obj.get("name")
-                    .getAsString() : "";
+                final String name = obj.has("name") && obj.get("name")
+                    .isJsonPrimitive() ? obj.get("name")
+                        .getAsString() : "";
+                final JsonElement dataEl = obj.get("data");
+                final String raw = dataEl != null && dataEl.isJsonPrimitive() ? dataEl.getAsString() : null;
                 // One unreadable chart costs that chart, not the save; the empty graph keeps slot
                 // numbering in place.
                 Graph graph;
                 try {
-                    graph = decode(
-                        obj.get("data")
-                            .getAsString());
+                    if (raw == null) throw new IllegalArgumentException("Missing chart data");
+                    graph = decode(raw);
                 } catch (final RuntimeException e) {
                     GtnhPlanner.LOG
                         .error("Slot '{}' could not be read; its data is kept and read again later", name, e);
                     graph = new Graph(name);
-                    graph.setUnreadable(
-                        obj.get("data")
-                            .getAsString());
+                    if (raw != null) graph.setUnreadable(raw);
                 }
                 graph.setName(name);
                 if (obj.has("open")) graph.setOpen(
@@ -407,11 +415,13 @@ public final class Serializer {
 
     @Nonnull
     private static Graph jsonToGraph(final JsonObject root) {
-        final Graph graph = new Graph(
-            root.get("name")
-                .getAsString());
+        final String graphName = root.has("name") && root.get("name")
+            .isJsonPrimitive() ? root.get("name")
+                .getAsString() : "";
+        final Graph graph = new Graph(graphName);
 
-        if (root.has("balanceMode")) {
+        if (root.has("balanceMode") && root.get("balanceMode")
+            .isJsonPrimitive()) {
             try {
                 graph.setBalanceMode(
                     BalanceMode.valueOf(
@@ -420,33 +430,52 @@ public final class Serializer {
             } catch (final IllegalArgumentException ignored) {}
         }
         graph.setZoom(
-            root.get("zoom")
-                .getAsFloat());
+            root.has("zoom") && root.get("zoom")
+                .isJsonPrimitive()
+                    ? Math.max(Graph.MIN_ZOOM, Math.min(Graph.MAX_ZOOM, root.get("zoom")
+                        .getAsFloat()))
+                    : 1f);
         graph.setPanX(
-            root.get("panX")
-                .getAsFloat());
+            root.has("panX") && root.get("panX")
+                .isJsonPrimitive() ? root.get("panX")
+                    .getAsFloat() : 0f);
         graph.setPanY(
-            root.get("panY")
-                .getAsFloat());
+            root.has("panY") && root.get("panY")
+                .isJsonPrimitive() ? root.get("panY")
+                    .getAsFloat() : 0f);
 
-        final JsonArray nodesArray = root.getAsJsonArray("nodes");
-        for (final JsonElement elem : nodesArray) graph.addNode(jsonToNode(elem.getAsJsonObject()));
-
-        final JsonArray edgesArray = root.getAsJsonArray("edges");
-        final List<Edge> loadedEdges = new ArrayList<>(edgesArray.size());
-        for (final JsonElement elem : edgesArray) loadedEdges.add(jsonToEdge(elem.getAsJsonObject()));
-        graph.addEdgesLoaded(loadedEdges);
-
-        for (final JsonElement elem : root.getAsJsonArray("notes")) {
-            final Note note = GSON.fromJson(elem, Note.class);
-            graph.notes.put(note.getId(), note);
+        if (root.has("nodes") && root.get("nodes")
+            .isJsonArray()) {
+            for (final JsonElement elem : root.getAsJsonArray("nodes"))
+                if (elem.isJsonObject()) graph.addNode(jsonToNode(elem.getAsJsonObject()));
         }
 
-        for (final JsonElement elem : root.getAsJsonArray("groups")) {
-            // Through GraphData, not Group: the type field decides whether this is a plain group or
-            // a machine group, and reading it as Group would drop the machine group's own fields.
-            final Group group = (Group) GSON.fromJson(elem, GraphData.class);
-            graph.groups.put(group.getId(), group);
+        if (root.has("edges") && root.get("edges")
+            .isJsonArray()) {
+            final JsonArray edgesArray = root.getAsJsonArray("edges");
+            final List<Edge> loadedEdges = new ArrayList<>(edgesArray.size());
+            for (final JsonElement elem : edgesArray)
+                if (elem.isJsonObject()) loadedEdges.add(jsonToEdge(elem.getAsJsonObject()));
+            graph.addEdgesLoaded(loadedEdges);
+        }
+
+        if (root.has("notes") && root.get("notes")
+            .isJsonArray()) {
+            for (final JsonElement elem : root.getAsJsonArray("notes")) {
+                final Note note = GSON.fromJson(elem, Note.class);
+                if (note != null && note.getId() != null) graph.notes.put(note.getId(), note);
+            }
+        }
+
+        if (root.has("groups") && root.get("groups")
+            .isJsonArray()) {
+            for (final JsonElement elem : root.getAsJsonArray("groups")) {
+                // Through GraphData, not Group: the type field decides whether this is a plain group or
+                // a machine group, and reading it as Group would drop the machine group's own fields.
+                final GraphData data = GSON.fromJson(elem, GraphData.class);
+                if (data instanceof final Group group && group.getId() != null)
+                    graph.groups.put(group.getId(), group);
+            }
         }
 
         // Absent from saves written before pins existed; those show each machine's defaults.
@@ -600,6 +629,12 @@ public final class Serializer {
         }
         node.handlerRecipeIndex = obj.has("handlerRecipeIndex") ? obj.get("handlerRecipeIndex")
             .getAsInt() : 0;
+        if (obj.has("extractorIndex") && obj.get("extractorIndex")
+            .isJsonPrimitive()) node.setExtractorIndex(
+                Math.max(
+                    0,
+                    obj.get("extractorIndex")
+                        .getAsInt()));
         if (obj.has("power")) {
             node.powerSource = obj.get("power")
                 .getAsString();

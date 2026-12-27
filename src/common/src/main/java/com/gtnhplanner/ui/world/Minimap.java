@@ -39,6 +39,13 @@ public final class Minimap {
 
     private Minimap() {}
 
+    public void clear() {
+        placed = false;
+        focus = null;
+        pointed = null;
+        wire = null;
+    }
+
     /** Back to where the board's view was. */
     public void recentre() {
         placed = false;
@@ -290,6 +297,7 @@ public final class Minimap {
     /** Halfway along a wire's route, on the board. */
     private static float[] middle(final PlanSnapshot.Line l) {
         final List<int[]> p = l.path();
+        if (p.isEmpty()) return null;
         double total = 0;
         for (int i = 1; i < p.size(); i++)
             total += Math.hypot(p.get(i)[0] - p.get(i - 1)[0], p.get(i)[1] - p.get(i - 1)[1]);

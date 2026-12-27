@@ -432,7 +432,7 @@ public final class CreateReader extends ModReader {
                     final int at = find(node.inputs, from, held);
                     if (at < 0) continue;
                     final int before = node.inputs.size();
-                    use(node.inputs, at, keeps(step));
+                    use(node.inputs, at, keeps(step) && !sandpaper(node.inputs.get(at)));
                     from = node.inputs.size() < before ? at : at + 1;
                 }
                 case "PressingRecipe" -> presses++;

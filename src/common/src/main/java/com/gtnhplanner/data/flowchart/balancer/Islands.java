@@ -88,8 +88,12 @@ final class Islands {
             if (pin != null) pins.get(island[m])
                 .put(machine.id(), pin);
         }
-        for (final SolveInput.EdgeIn e : input.edges()) es.get(island[index.get(e.source())])
-            .add(e);
+        for (final SolveInput.EdgeIn e : input.edges()) {
+            final Integer s = index.get(e.source());
+            final Integer t = index.get(e.target());
+            if (s != null && t != null) es.get(island[s])
+                .add(e);
+        }
         for (final SolveInput.PoolIn pool : input.pools()) {
             final int at = islandOf(pool.machines(), index, island);
             ps.get(at < 0 ? 0 : at)

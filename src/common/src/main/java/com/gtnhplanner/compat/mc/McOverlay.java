@@ -19,6 +19,25 @@ import com.mojang.blaze3d.platform.InputConstants;
  */
 public final class McOverlay extends Screen {
 
+    /**
+     * Optional hook that renders the screen behind an overlay (for example, NEI's item panel and recipe page) instead
+     * of calling {@code behind.render(...)} directly. Returning {@code true} skips the fallback render call.
+     */
+    @FunctionalInterface
+    public interface BehindRenderer {
+        //#if >=26.1.2
+        boolean render(Screen behind, GuiGraphicsExtractor g, float partialTicks);
+        //#else
+        boolean render(Screen behind, GuiGraphics g, float partialTicks);
+        //#endif
+    }
+
+    private static BehindRenderer behindRenderer;
+
+    public static void setBehindRenderer(final BehindRenderer renderer) {
+        behindRenderer = renderer;
+    }
+
     private final Screen behind;
     private final GuiScreen gui;
 
@@ -68,6 +87,7 @@ public final class McOverlay extends Screen {
 
     public static void open(final GuiScreen gui) {
         final Screen screen = Minecraft.screen();
+        if (screen instanceof final McOverlay o && o.gui == gui) return;
         if (screen != null) Minecraft.setScreen(new McOverlay(screen instanceof final McOverlay o ? o.behind : screen, gui));
     }
 
@@ -96,7 +116,7 @@ public final class McOverlay extends Screen {
     //#if >=26.4
     @Override
     public void extractRenderState(final GuiGraphicsExtractor g) {
-        behind.extractRenderState(g);
+        if (behindRenderer == null || !behindRenderer.render(behind, g, 0)) behind.extractRenderState(g);
         final Minecraft mc = Minecraft.getMinecraft();
         final double scale = (double) width / Math.max(1, mc.displayWidth);
         draw(g, (int) (mc.mouseX() * scale), (int) (mc.mouseY() * scale), 0);
@@ -110,7 +130,8 @@ public final class McOverlay extends Screen {
     @Override
     public void extractRenderState(final GuiGraphicsExtractor g, final int mouseX, final int mouseY,
         final float partialTicks) {
-        behind.extractRenderState(g, -1, -1, partialTicks);
+        if (behindRenderer == null || !behindRenderer.render(behind, g, partialTicks))
+            behind.extractRenderState(g, -1, -1, partialTicks);
         draw(g, mouseX, mouseY, partialTicks);
     }
 
@@ -122,7 +143,8 @@ public final class McOverlay extends Screen {
     //#else
     @Override
     public void render(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTicks) {
-        behind.render(g, -1, -1, partialTicks);
+        if (behindRenderer == null || !behindRenderer.render(behind, g, partialTicks))
+            behind.render(g, -1, -1, partialTicks);
         draw(g, mouseX, mouseY, partialTicks);
     }
     //#endif

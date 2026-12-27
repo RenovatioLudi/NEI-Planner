@@ -4,7 +4,8 @@
   "package": "com.gtnhplanner.fabric.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
-    "KeyMappingMixin"
+    "KeyMappingMixin",
+    "MinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 0

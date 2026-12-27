@@ -146,7 +146,27 @@ public record PlanSnapshot(Graph graph, String planName, long graphVersion, List
             s.viewX(),
             s.viewY(),
             s.rateUnit(),
-            s.pinList());
+            s.pinList(),
+            s.groups());
+    }
+
+    public static void clear() {
+        latest = null;
+        indexed = null;
+        byNode = null;
+        wiresIndexed = null;
+        wiresByNode = null;
+    }
+
+    /** Clears all cached world-view state when leaving or reloading a world's plans. */
+    public static void clearWorld() {
+        clear();
+        WorldView.clear();
+        WorldIndex.clear();
+        PlacementKeys.clear();
+        com.gtnhplanner.compat.mc.GhostModel.clear();
+        Minimap.INSTANCE.clear();
+        PlanOverlay.clear();
     }
 
     @Nullable
