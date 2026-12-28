@@ -255,8 +255,7 @@ public final class ImmersiveEngineeringReader extends ModReader {
         if (creosote > 0) crafts = Math.min(crafts, 12000 / creosote);
         if (crafts <= 1) return;
         for (final Port<?> port : outputs) {
-            if (port.getValue() instanceof final ItemStack stack) stack.stackSize *= crafts;
-            else if (port.getValue() instanceof final FluidStack fluid) fluid.amount *= crafts;
+            if (port.getValue() instanceof ItemStack || port.getValue() instanceof FluidStack) port.times(crafts);
         }
     }
     //#endif

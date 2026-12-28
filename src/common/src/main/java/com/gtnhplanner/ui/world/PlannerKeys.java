@@ -66,7 +66,7 @@ public final class PlannerKeys {
             if (k == null) {
                 down = false;
             } else if (k.getType() == InputConstants.Type.MOUSE) {
-                //#if >=26.4
+                //#if >=26.3
                 down = down();
                 //#else
                 down = Minecraft.getMinecraft()

@@ -275,13 +275,8 @@ public final class NtmProvider implements PropertyProvider {
     }
 
     /** The fusion torus's fluid amounts are per tick: a craft takes them every tick it lasts. */
-    @SuppressWarnings("unchecked")
     private static void perTick(final List<Port<?>> ports, final int ticks) {
-        for (final Port<?> port : ports) {
-            if (port.getType() != RecipePropertyAPI.FLUID) continue;
-            final Port<com.gtnhplanner.compat.mc.FluidStack> fluid = (Port<com.gtnhplanner.compat.mc.FluidStack>) port;
-            fluid.getValue().amount = (int) Math.min(Integer.MAX_VALUE, (long) fluid.getValue().amount * ticks);
-        }
+        for (final Port<?> port : ports) if (port.getType() == RecipePropertyAPI.FLUID) port.times(ticks);
     }
 
     private static int firstFluid(final List<Port<?>> inputs) {

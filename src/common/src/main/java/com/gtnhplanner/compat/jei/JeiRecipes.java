@@ -644,43 +644,6 @@ public final class JeiRecipes {
         return true;
     }
 
-    /** Converts a planner item or fluid stack into JEI's typed ingredient, for clickable overlays. */
-    static Optional<ITypedIngredient<?>> typed(final ItemStack stack) {
-        final IJeiRuntime jei = JeiAccess.runtime();
-        if (jei == null || stack == null) return Optional.empty();
-        if (stack.fluid() != null) {
-            if (stack.fluid()
-                .getFluid()
-                .isIngredient()) return Optional.empty();
-            return typedFluid(
-                jei.getJeiHelpers()
-                    .getPlatformFluidHelper(),
-                stack.fluid());
-        }
-        final net.minecraft.world.item.ItemStack vanilla = stack.vanilla();
-        if (vanilla.isEmpty()) return Optional.empty();
-        return jei.getIngredientManager()
-            .createTypedIngredient(VanillaTypes.ITEM_STACK, vanilla)
-            .map(t -> t);
-    }
-
-    private static <T> Optional<ITypedIngredient<?>> typedFluid(final IPlatformFluidHelper<T> helper,
-        final FluidStack fluid) {
-        final IIngredientTypeWithSubtypes<net.minecraft.world.level.material.Fluid, T> type = helper
-            .getFluidIngredientType();
-        final IJeiRuntime jei = JeiAccess.runtime();
-        return jei.getIngredientManager()
-            .getAllIngredients(type)
-            .stream()
-            .filter(v -> type.getBase(v) == fluid.getFluid()
-                .vanilla())
-            .findFirst()
-            .flatMap(
-                v -> jei.getIngredientManager()
-                    .createTypedIngredient(type, v))
-            .map(t -> t);
-    }
-
     /** Whether a key is the viewer's "show recipes" ({@code uses}: "show uses") bind. */
     public static boolean isLookupKey(final int keyCode, final boolean uses) {
         final IJeiRuntime jei = JeiAccess.runtime();

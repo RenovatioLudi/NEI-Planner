@@ -278,7 +278,7 @@ public final class Serializer {
                         .getAsString());
                 // What was read is the graph's encoding until it changes: the first save after loading encodes only
                 // what has been edited since, not every plan.
-                if (graph.getUnreadable() == null) KEPT.put(
+                if (raw != null && graph.getUnreadable() == null) KEPT.put(
                     graph,
                     new Kept(
                         graph.version(),
@@ -286,8 +286,7 @@ public final class Serializer {
                         graph.getZoom(),
                         graph.getPanX(),
                         graph.getPanY(),
-                        obj.get("data")
-                            .getAsString()));
+                        raw));
                 plan.getGraphs()
                     .add(graph);
             }

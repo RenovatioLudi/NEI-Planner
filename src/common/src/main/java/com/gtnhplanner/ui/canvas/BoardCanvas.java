@@ -1304,24 +1304,23 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         final float x0 = Math.min(boxX0, boxX1), y0 = Math.min(boxY0, boxY1);
         final float x1 = Math.max(boxX0, boxX1), y1 = Math.max(boxY0, boxY1);
         if (!com.gtnhplanner.compat.mc.GuiScreen.isCtrlKeyDown()) session.clearSelection();
-        boolean picked = false;
         for (final RecipeCard card : new java.util.LinkedHashSet<>(cards.values())) {
             if (card.model() == null || card.layout() == null) continue;
             final Node n = card.model().node;
             if (n.x < x1 && n.x + CardLayout.W > x0 && n.y < y1 && n.y + card.layout().height > y0)
-                picked |= session.addToSelection(n.id);
+                session.select(n.id, true);
         }
         for (final DrawerCard drawer : drawers.values()) {
             if (drawer.model() == null) continue;
             final Drawer d = drawer.model().drawer;
             if (d.getX() < x1 && d.getX() + DrawerCard.W > x0 && d.getY() < y1 && d.getY() + DrawerCard.H > y0)
-                picked |= session.addToSelection(d.getId());
+                session.select(d.getId(), true);
         }
         // A group is picked only whole (its frame, or its summary card, inside the box).
         for (final com.gtnhplanner.ui.group.GroupCard card : groupCards.values()) {
             final Area a = card.getArea();
             if (a.rx >= x0 && a.ry >= y0 && a.rx + a.width <= x1 && a.ry + a.height <= y1)
-                picked |= session.addToSelection(card.groupId);
+                session.select(card.groupId, true);
         }
         for (final com.gtnhplanner.data.flowchart.Note n : graph().getNotes()) {
             if (!com.gtnhplanner.ui.group.GroupEdits.shows(graph(), n)) continue;
@@ -1329,9 +1328,8 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
             final boolean touched = n.isBackdrop()
                 ? n.getX() >= x0 && n.getX() + n.getWidth() <= x1 && n.getY() >= y0 && n.getY() + n.getHeight() <= y1
                 : n.getX() < x1 && n.getX() + n.getWidth() > x0 && n.getY() < y1 && n.getY() + n.getHeight() > y0;
-            if (touched) picked |= session.addToSelection(n.getId());
+            if (touched) session.select(n.getId(), true);
         }
-        if (picked) Sfx.CLICK.play(0.6f, 1.15f);
     }
 
     // endregion
@@ -2171,7 +2169,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         for (final RecipeCard card : cards.values()) {
             final CardModel m = card.model();
             if (m == null || !inside(m.node.x, m.node.y, CardLayout.W, card.layout().height, wx, wy)) continue;
-            if (card.nodeId.equals(portDrag.nodeId()) || card.sectionOf(portDrag.nodeId()) >= 0) return null;
+            if (card.nodeId.equals(portDrag.nodeId())) return null;
             if (holderTakesDrag(card.nodeId)) return card.nodeId;
             for (final UUID section : session.sectionsOf(card.nodeId)) {
                 final CardModel sm = portModel(section);
@@ -2217,7 +2215,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
         if (custom == null) return;
         final boolean supply = drag.output();
         for (final RecipeCard card : cards.values()) {
-            if (card.model() == null || card.nodeId.equals(drag.nodeId()) || card.sectionOf(drag.nodeId()) >= 0
+            if (card.model() == null || card.nodeId.equals(drag.nodeId())
                 || !inside(card.model().node.x, card.model().node.y, CardLayout.W, card.layout().height, wx, wy))
                 continue;
             final int[] hit = com.gtnhplanner.power.Holders.is(card.model().node) ? null
@@ -2290,7 +2288,7 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
             if (card.model() == null
                 || !inside(card.model().node.x, card.model().node.y, CardLayout.W, card.layout().height, wx, wy))
                 continue;
-            if (card.nodeId.equals(drag.nodeId()) || card.sectionOf(drag.nodeId()) >= 0
+            if (card.nodeId.equals(drag.nodeId())
                 || !session.dropPortOnCard(drag.nodeId(), drag.output(), drag.port(), card.nodeId)) Sfx.DENY.play();
             return;
         }

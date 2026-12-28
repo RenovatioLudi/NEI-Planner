@@ -1201,7 +1201,11 @@ public final class BoardSession {
     /** A copied sticky note, and where it sat from the copy's top-left. */
     private record ClipNote(com.gtnhplanner.data.flowchart.Note note, int dx, int dy) {}
 
-    private record Clip(List<ClipNode> nodes, List<ClipDrawer> drawers, List<ClipEdge> edges, List<ClipNote> notes) {}
+    /** A copied shared machine: its recipes by their index in the copy, top first, and its count. */
+    private record ClipShared(List<Integer> sections, int capacity, boolean pinned, boolean exact) {}
+
+    private record Clip(List<ClipNode> nodes, List<ClipDrawer> drawers, List<ClipEdge> edges, List<ClipNote> notes,
+        List<ClipShared> shared) {}
 
     /** The last copy, shared by every plan, so a group copied from one plan pastes into another. */
     private static Clip clipboard;
@@ -1213,6 +1217,8 @@ public final class BoardSession {
         for (final UUID id : new ArrayList<>(ids)) if (graph.boardGroups.containsKey(id))
             for (final UUID inside : com.gtnhplanner.data.flowchart.Groups.descendants(graph, id))
                 if (!ids.contains(inside)) ids.add(inside);
+        // A group can hold only some of a shared machine's recipes: the whole machine comes along.
+        for (final UUID id : new ArrayList<>(ids)) for (final UUID s : sectionsOf(id)) if (!ids.contains(s)) ids.add(s);
         int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE;
         final List<Node> nodes = new ArrayList<>();
         final List<Drawer> drawers = new ArrayList<>();
@@ -1300,7 +1306,15 @@ public final class BoardSession {
                     links,
                     linkWaypoints));
         }
-        clipboard = new Clip(clipNodes, clipDrawers, edges, clipNotes);
+        final List<ClipShared> clipShared = new ArrayList<>();
+        for (final Node n : nodes) {
+            final com.gtnhplanner.data.flowchart.MachineGroup g = sharedOf(n.id);
+            if (g == null || !n.id.equals(hostOf(n.id))) continue;
+            final List<Integer> sections = new ArrayList<>();
+            for (final UUID s : g.getSections()) if (index.containsKey(s)) sections.add(index.get(s));
+            clipShared.add(new ClipShared(sections, g.getMachineCapacity(), g.isPinned(), g.isExact()));
+        }
+        clipboard = new Clip(clipNodes, clipDrawers, edges, clipNotes, clipShared);
         return true;
     }
 
@@ -1375,6 +1389,22 @@ public final class BoardSession {
         final List<UUID> madeNotes = new ArrayList<>();
         return () -> {
             for (final Node n : made) if (n != null) graph.addNode(n);
+            // Recipes copied off one shared machine share one again, or their cards would lie on top of each other.
+            final java.util.Set<UUID> under = new java.util.HashSet<>();
+            for (final ClipShared c : clip.shared()) {
+                final com.gtnhplanner.data.flowchart.MachineGroup g = new com.gtnhplanner.data.flowchart.MachineGroup();
+                g.setHeader("Shared machine");
+                for (final int at : c.sections()) if (made.get(at) != null) g.addSection(made.get(at).id);
+                if (g.getSections()
+                    .size() < 2) continue;
+                g.setMachineCapacity(c.capacity());
+                g.setPinned(c.pinned());
+                g.setExact(c.exact());
+                graph.groups.put(g.getId(), g);
+                under.addAll(g.getSections()
+                    .subList(1, g.getSections()
+                        .size()));
+            }
             for (final ClipEdge e : clip.edges()) {
                 final Node from = made.get(e.from()), to = made.get(e.to());
                 if (from == null || to == null) continue;
@@ -1414,7 +1444,8 @@ public final class BoardSession {
                 graph.notes.put(note.getId(), note);
                 madeNotes.add(note.getId());
             }
-            for (final Node n : made) if (n != null) selection.add(n.id);
+            // A shared machine is selected by its host, as a click on it selects it.
+            for (final Node n : made) if (n != null && !under.contains(n.id)) selection.add(n.id);
             for (final Drawer d : madeDrawers) selection.add(d.getId());
             selection.addAll(madeNotes);
         };
@@ -1666,11 +1697,6 @@ public final class BoardSession {
             selection.clear();
             selection.add(id);
         } else if (!selection.remove(id)) selection.add(id);
-    }
-
-    /** Adds an item to the selection without toggling or playing a sound (for box-select). */
-    public boolean addToSelection(final UUID id) {
-        return selection.add(id);
     }
 
     public boolean isSelected(final UUID id) {

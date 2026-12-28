@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.2
+- Recipes on one shared machine can be wired to each other again by dragging.
+- Ctrl with a selection box takes picked cards out of the selection again.
+- A middle click on a card's amps opens the amps box again.
+- A pasted shared machine is one card again. Before, its recipes landed on top of each other.
+- One damaged plan in the save file no longer stops every plan from loading.
+- Create sequenced assembly on Fabric counts fluid for every loop.
+- Large plan pictures can be imported from their pixels again.
+- Keys bound to a mouse side button work on 26.3.
+- Escape while placing a card no longer flashes the pause menu on Fabric 26.2 and newer.
+- R and U over a fluid in the side panel open the planner's own lookup again. The viewer's bookmark key no longer
+  works over the side panel.
+
 ## 0.1.1
 - With NEI Rewrite 1.5.1 or newer, NEI's recipe window now stays visible behind the planner's menu overlay instead of vanishing.
 - Improved NEI and JEI integration: vanilla recipe category titles, fluid/chemical recipe decoding, item zoom suppression while hovering planner cards, and typing focus handling on 26.1.2+.

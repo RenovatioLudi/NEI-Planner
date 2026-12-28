@@ -413,10 +413,8 @@ public final class CreateReader extends ModReader {
 
         // The first input is what goes round the loops; the others are taken on every one.
         for (int i = 1; i < node.inputs.size(); i++) {
-            final Object value = node.inputs.get(i)
-                .getValue();
-            if (value instanceof final ItemStack stack) stack.stackSize *= loops;
-            else if (value instanceof final FluidStack fluid) fluid.amount *= loops;
+            node.inputs.get(i)
+                .times(loops);
         }
 
         int deploys = 0, presses = 0, fills = 0, from = 1;

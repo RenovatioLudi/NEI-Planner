@@ -1054,7 +1054,7 @@ public final class PlanOverlay {
      * top, ending in a small pin.
      */
     private static void card(final Placed p, final PlanSnapshot snap, final boolean ringed) {
-        final boolean home = p.bx >= p.left && p.bx <= p.left + p.w && p.by >= p.top && p.by <= p.top + p.h;
+        final boolean home = p.bx >= p.left && p.bx < p.left + p.w && p.by >= p.top && p.by < p.top + p.h;
         if (!home) {
             final int line = ringed ? 0x90000000 | Hyb.LIT & 0xFFFFFF : 0x90A4A8B0;
             final float ex = Math.max(p.left, Math.min(p.left + p.w, p.bx)),

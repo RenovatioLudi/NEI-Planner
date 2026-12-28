@@ -112,17 +112,10 @@ public final class Minecraft {
         //#endif
     }
 
+    /** 26.3 and newer read mouse keys from their mapping instead ({@code ui.world.PlannerKeys}). */
     public boolean isMouseDown(final int button) {
-        //#if >=26.4
+        //#if >=26.3
         return false;
-        //#elif >=26.3
-        final var mouse = mc().mouseHandler;
-        return switch (button) {
-            case InputConstants.MOUSE_BUTTON_LEFT -> mouse.isLeftPressed();
-            case InputConstants.MOUSE_BUTTON_RIGHT -> mouse.isRightPressed();
-            case InputConstants.MOUSE_BUTTON_MIDDLE -> mouse.isMiddlePressed();
-            default -> false;
-        };
         //#elif >=26.1.2
         return org.lwjgl.glfw.GLFW.glfwGetMouseButton(mc().getWindow().handle(), button) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
         //#else

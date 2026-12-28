@@ -148,6 +148,12 @@ public class Port<T> {
         return ((ResourceProperty<Object>) type).same(value, other.value);
     }
 
+    /** The port's amount that many times over, its exact amount included. */
+    public void times(final long n) {
+        type.setAmount(value, (int) Math.min(Integer.MAX_VALUE, getAmount() * n));
+        exactAmount *= n;
+    }
+
     public void merge(final Port<?> other) {
         // Exact amounts add up too (a crop listing one item twice), else the second's would be lost.
         final double exact = Double.isNaN(exactAmount) && Double.isNaN(other.exactAmount) ? Double.NaN

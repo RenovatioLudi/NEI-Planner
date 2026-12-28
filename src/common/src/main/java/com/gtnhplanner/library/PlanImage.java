@@ -215,7 +215,7 @@ public final class PlanImage {
         final BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
         if (image == null) return null;
         final int w = image.getWidth(), h = image.getHeight();
-        if (w <= 0 || h <= 0 || (long) w * h > (long) MAX_SIDE * MAX_SIDE) return null;
+        if (w <= 0 || h <= 0 || (long) w * h > MAX_PICTURE_PIXELS) return null;
         final int[] argb = image.getRGB(0, 0, w, h, null, 0, w);
         final byte[] rgb = new byte[argb.length * 3];
         for (int i = 0; i < argb.length; i++) {
@@ -271,6 +271,9 @@ public final class PlanImage {
         }
         return out.toByteArray();
     }
+
+    /** More pixels than a plan picture ever has ({@code ui.canvas.PlanPicture}), so a bigger one is not read. */
+    private static final long MAX_PICTURE_PIXELS = 8192L * 8192L;
 
     /** A decoded plan bigger than this is not a plan; stops a hostile stream from inflating without end. */
     private static final int MAX_JSON_BYTES = 64 << 20;
