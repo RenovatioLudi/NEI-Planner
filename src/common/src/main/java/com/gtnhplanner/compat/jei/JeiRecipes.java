@@ -133,8 +133,8 @@ public final class JeiRecipes {
 
     /**
      * For each input slot of a page that a lookup holds on one of its several items: its first item and that one. A
-     * slot the page cycles through is left out, and so is an item that a slot of its own also takes, as the two share a
-     * port. None with NEI Rewrite, which keeps cycling after a lookup.
+     * slot the page cycles through is left out, and so is a slot sharing an item with a single-item slot, unless it is
+     * held on that very item, as the two may share a port. None with NEI Rewrite, which keeps cycling after a lookup.
      */
     static List<ItemStack[]> shown(final mezz.jei.api.gui.ingredient.IRecipeSlotsView slots) {
         final List<ItemStack[]> out = new ArrayList<>();
@@ -143,39 +143,56 @@ public final class JeiRecipes {
         for (final IRecipeSlotView slot : slots.getSlotViews()) {
             if (slot.getRole() != RecipeIngredientRole.INPUT) continue;
             final PositionedStack read = stack(slot);
-            if (read == null || read.item == null) continue;
-            if (read.items.length < 2) {
+            if (read != null && read.item != null && read.items.length < 2)
                 fixed.add(com.gtnhplanner.ui.card.CardDefaults.itemKey(read.item));
-                continue;
-            }
-            if (held(slot) && slot.getDisplayedIngredient()
-                .map(ITypedIngredient::getIngredient)
-                .orElse(null) instanceof final net.minecraft.world.item.ItemStack on) {
-                final ItemStack made = ItemStack.of(on);
-                if (made != null) out.add(new ItemStack[] { read.item, made });
-            }
         }
-        out.removeIf(slot -> fixed.contains(com.gtnhplanner.ui.card.CardDefaults.itemKey(slot[0])));
+        for (final IRecipeSlotView slot : slots.getSlotViews()) {
+            if (slot.getRole() != RecipeIngredientRole.INPUT) continue;
+            final PositionedStack read = stack(slot);
+            if (read == null || read.item == null || read.items.length < 2 || !held(slot)) continue;
+            if (!(slot.getDisplayedIngredient()
+                .map(ITypedIngredient::getIngredient)
+                .orElse(null) instanceof final net.minecraft.world.item.ItemStack on)) continue;
+            final ItemStack made = ItemStack.of(on);
+            if (made == null) continue;
+            final String picked = com.gtnhplanner.ui.card.CardDefaults.itemKey(made);
+            boolean shared = false;
+            for (final ItemStack item : read.items) {
+                final String key = com.gtnhplanner.ui.card.CardDefaults.itemKey(item);
+                shared |= fixed.contains(key) && !key.equals(picked);
+            }
+            if (!shared) out.add(new ItemStack[] { read.item, made });
+        }
         return out;
     }
 
     /**
      * Whether a slot of several items cycles through one alone, as a looked-up one does. JEI's API does not say what a
-     * page is held on, so the slot's own list is read; false in a JEI without it.
+     * page is held on, so the slot's own list is read; false in a JEI that keeps it elsewhere.
      */
     private static boolean held(final IRecipeSlotView slot) {
         try {
-            final java.lang.reflect.Field field = slot.getClass()
-                .getDeclaredField("ingredients");
-            field.setAccessible(true);
-            final Object ingredients = field.get(slot);
-            final java.lang.reflect.Method list = ingredients.getClass()
-                .getDeclaredMethod("getDisplayIngredients");
-            list.setAccessible(true);
-            return ((List<?>) list.invoke(ingredients)).size() == 1;
+            Object list;
+            try {
+                final Object ingredients = own(slot, "ingredients");
+                final java.lang.reflect.Method shownOnes = ingredients.getClass()
+                    .getDeclaredMethod("getDisplayIngredients");
+                shownOnes.setAccessible(true);
+                list = shownOnes.invoke(ingredients);
+            } catch (final NoSuchFieldException e) {
+                list = own(slot, "displayIngredients"); // JEI 15.20
+            }
+            return list instanceof final List<?> ones && ones.size() == 1;
         } catch (final ReflectiveOperationException | RuntimeException e) {
             return false;
         }
+    }
+
+    private static Object own(final Object owner, final String name) throws ReflectiveOperationException {
+        final java.lang.reflect.Field field = owner.getClass()
+            .getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
     }
 
     /** Drops every slot that lists the same items as one before it. */
