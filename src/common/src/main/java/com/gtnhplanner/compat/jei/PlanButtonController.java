@@ -28,6 +28,7 @@ final class PlanButtonController implements IIconButtonController {
     <R> PlanButtonController(final IRecipeLayoutDrawable<R> layout, final IDrawable mark) {
         final RecipeHandlerRef ref = JeiRecipes.ref(layout.getRecipeCategory(), layout.getRecipe());
         this.button = new PlanButton(ref);
+        this.button.slots = () -> JeiRecipes.shown(layout.getRecipeSlotsView());
         this.mark = mark;
         this.plannable = !ref.handler.getIngredientStacks(ref.recipeIndex)
             .isEmpty() || ref.handler.getResultStack(ref.recipeIndex) != null;

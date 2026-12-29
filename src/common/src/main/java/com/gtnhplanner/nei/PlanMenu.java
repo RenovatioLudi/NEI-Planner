@@ -63,6 +63,7 @@ public final class PlanMenu extends GuiScreen {
      */
     public void click(final PlanButton button) {
         final Plan plan = Plan.getInstance();
+        button.shown = button.slots.get();
         if (GuiScreen.isShiftKeyDown()) add(button, plan.getActiveIndex(), null);
         else offerPlans(button);
     }
@@ -118,6 +119,7 @@ public final class PlanMenu extends GuiScreen {
     private void add(final PlanButton button, int plan, @Nullable final MachineChoices.Choice choice) {
         final RecipeHandlerRef ref = button.handlerRef;
         final Node node = MachineChoices.newNode(ref.handler, ref.recipeIndex, choice);
+        node.pickShown(button.shown);
         final Plan p = Plan.getInstance();
         if (plan < 0 || plan >= p.getGraphs()
             .size()) {

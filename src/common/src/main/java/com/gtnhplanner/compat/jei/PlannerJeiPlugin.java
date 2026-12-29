@@ -137,7 +137,7 @@ public final class PlannerJeiPlugin implements IModPlugin {
                             @SuppressWarnings("unchecked")
                             final var ref = JeiRecipes.ref((mezz.jei.api.recipe.category.IRecipeCategory<R>) category, recipe);
                             board.session()
-                                .addRecipe(ref.handler, ref.recipeIndex);
+                                .addRecipe(ref.handler, ref.recipeIndex, JeiRecipes.shown(slots));
                         });
                 }
                 return null;

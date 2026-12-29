@@ -131,6 +131,23 @@ public final class JeiRecipes {
         return new Slots(inputs, outputs);
     }
 
+    /** For each input slot of a page that takes several items: its first one and the one on screen now. */
+    static List<ItemStack[]> shown(final mezz.jei.api.gui.ingredient.IRecipeSlotsView slots) {
+        final List<ItemStack[]> out = new ArrayList<>();
+        for (final IRecipeSlotView slot : slots.getSlotViews()) {
+            if (slot.getRole() != RecipeIngredientRole.INPUT) continue;
+            final PositionedStack read = stack(slot);
+            if (read == null || read.items.length < 2) continue;
+            if (slot.getDisplayedIngredient()
+                .map(ITypedIngredient::getIngredient)
+                .orElse(null) instanceof final net.minecraft.world.item.ItemStack on) {
+                final ItemStack made = ItemStack.of(on);
+                if (made != null) out.add(new ItemStack[] { read.items[0], made });
+            }
+        }
+        return out;
+    }
+
     /** Drops every slot that lists the same items as one before it. */
     private static void oneOfEach(final List<PositionedStack> slots) {
         final List<String> seen = new ArrayList<>();

@@ -440,7 +440,15 @@ public final class BoardSession {
      * wires to.
      */
     public Node addRecipe(final IRecipeHandler handler, final int recipeIndex) {
-        return add(MachineChoices.newNode(handler, recipeIndex, null), false, true);
+        return addRecipe(handler, recipeIndex, java.util.List.of());
+    }
+
+    /** As above, its inputs on the items the recipe page showed ({@link Node#pickShown}). */
+    public Node addRecipe(final IRecipeHandler handler, final int recipeIndex,
+        final java.util.List<com.gtnhplanner.compat.mc.ItemStack[]> shown) {
+        final Node node = MachineChoices.newNode(handler, recipeIndex, null);
+        node.pickShown(shown);
+        return add(node, false, true);
     }
 
     /**

@@ -296,6 +296,24 @@ public class Node {
     }
 
     /**
+     * Sets each input to the item its slot showed on the recipe page when the card was made (the one looked up, on a
+     * slot that takes several), as the original's card took it. {@code shown} holds, for each such slot, its first
+     * item and the one on screen.
+     */
+    public void pickShown(final List<ItemStack[]> shown) {
+        for (int i = 0; i < inputs.size(); i++) {
+            final Port<?> port = inputs.get(i);
+            if (!port.hasChoices()) continue;
+            for (final ItemStack[] slot : shown) {
+                if (!port.keyOf(slot[0])
+                    .equals(port.keyOf(port.own()))) continue;
+                pickInput(i, port.keyOf(slot[1]));
+                break;
+            }
+        }
+    }
+
+    /**
      * Set by the game side (GTProvider): adjusts a recipe node once its ports are read, as the modelled machines do
      * (machines/game/MachineModels). Does nothing without the game, as in the headless tests.
      */
