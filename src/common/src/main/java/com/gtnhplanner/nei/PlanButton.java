@@ -20,7 +20,7 @@ public final class PlanButton {
     private List<MachineChoices.Choice> choices;
     /** What the recipe window it sits on has to do before the board shows, or null. */
     public Runnable beforeAdd;
-    /** What the page shows in the slots that take several items ({@code Node#pickShown}). */
+    /** What the page is held on in the slots that take several items ({@code Node#pickShown}). */
     public Supplier<List<ItemStack[]>> slots = List::of;
     /** That, as of the last click: the page keeps cycling under the menus. */
     List<ItemStack[]> shown = List.of();

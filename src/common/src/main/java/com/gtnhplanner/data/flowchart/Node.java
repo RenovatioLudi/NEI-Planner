@@ -296,9 +296,8 @@ public class Node {
     }
 
     /**
-     * Sets each input to the item its slot showed on the recipe page when the card was made (the one looked up, on a
-     * slot that takes several), as the original's card took it. {@code shown} holds, for each such slot, its first
-     * item and the one on screen.
+     * Sets each input to the item looked up, on a slot that takes several, as the original's card took what the page
+     * showed. {@code shown} holds, for each slot the page was held on, its first item and that one.
      */
     public void pickShown(final List<ItemStack[]> shown) {
         for (int i = 0; i < inputs.size(); i++) {
