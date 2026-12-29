@@ -27,7 +27,9 @@ public final class NEIClientConfig {
 
     /** NEI's binds at their defaults: undo Ctrl+Z, redo Ctrl+Shift+Z or Ctrl+Y, held now. */
     public static boolean isKeyHashDown(final String key) {
-        if (!GuiScreen.isCtrlKeyDown()) return false;
+        // As NEI's binds, which match the modifiers exactly: Ctrl+Alt+Z is not undo.
+        if (!GuiScreen.isCtrlKeyDown() || Keyboard.isKeyDown(Keyboard.KEY_LMENU)
+            || Keyboard.isKeyDown(Keyboard.KEY_RMENU)) return false;
         final boolean shift = GuiScreen.isShiftKeyDown();
         if (NEIPlanConfig.ConfigUndoKey.KEY.equals(key)) return !shift && Keyboard.isKeyDown(Keyboard.KEY_Z);
         if (NEIPlanConfig.ConfigRedoKey.KEY.equals(key)) return shift && Keyboard.isKeyDown(Keyboard.KEY_Z);
