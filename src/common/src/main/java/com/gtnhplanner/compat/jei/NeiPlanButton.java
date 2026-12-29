@@ -1,13 +1,11 @@
 package com.gtnhplanner.compat.jei;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import com.gtnhplanner.GtnhPlanner;
-import com.gtnhplanner.compat.mc.ItemStack;
 import com.gtnhplanner.compat.mc.McOverlay;
 import com.gtnhplanner.nei.PlanButton;
 import com.gtnhplanner.nei.PlanMenu;
@@ -63,26 +61,6 @@ public final class NeiPlanButton implements RecipeButton {
         });
     }
 
-    /** {@link JeiRecipes#shown} for a recipe on NEI's window. */
-    private static List<ItemStack[]> shown(final RecipeInfo recipe) {
-        final List<ItemStack[]> out = new ArrayList<>();
-        try {
-            final var picks = API.currentSelection(recipe);
-            for (int i = 0; i < recipe.inputs()
-                .size(); i++) {
-                final var items = recipe.inputs()
-                    .get(i);
-                if (items.size() < 2) continue;
-                final ItemStack first = ItemStack.of(items.get(0));
-                final ItemStack on = ItemStack.of(items.get(Math.floorMod(picks.pick(i), items.size())));
-                if (first != null && on != null) out.add(new ItemStack[] { first, on });
-            }
-        } catch (final LinkageError | RuntimeException e) {
-            GtnhPlanner.LOG.warn("NEI did not say what it shows on {}", recipe.id(), e);
-        }
-        return out;
-    }
-
     @Override
     public boolean shows(final RecipeInfo recipe) {
         return !recipe.outputs()
@@ -122,7 +100,6 @@ public final class NeiPlanButton implements RecipeButton {
         // NEI does not say where its button is: the menu opens at the mouse, which is on it.
         final PlanButton button = found.get();
         button.place(McOverlay.mouseX() - 6, McOverlay.mouseY() - 6, 12);
-        button.slots = () -> shown(recipe);
         PlanMenu.INSTANCE.click(button);
     }
 }

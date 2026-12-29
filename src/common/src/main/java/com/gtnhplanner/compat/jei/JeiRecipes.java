@@ -131,9 +131,14 @@ public final class JeiRecipes {
         return new Slots(inputs, outputs);
     }
 
-    /** For each input slot of a page that takes several items: its first one and the one on screen now. */
+    /**
+     * For each input slot of a page that takes several items: its first one and the one on screen now. None with NEI
+     * Rewrite: it keeps cycling such a slot after a lookup (GTNH's NEI held the looked-up item), so what it shows at a
+     * click is chance.
+     */
     static List<ItemStack[]> shown(final mezz.jei.api.gui.ingredient.IRecipeSlotsView slots) {
         final List<ItemStack[]> out = new ArrayList<>();
+        if (com.gtnhplanner.compat.Platform.isModLoaded("notenoughitems")) return out;
         for (final IRecipeSlotView slot : slots.getSlotViews()) {
             if (slot.getRole() != RecipeIngredientRole.INPUT) continue;
             final PositionedStack read = stack(slot);
