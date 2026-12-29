@@ -1,5 +1,7 @@
 # NEI Planner
 
+[![CurseForge downloads](https://cf.way2muchnoise.eu/1899410.svg)](https://www.curseforge.com/minecraft/mc-mods/nei-planner)
+
 A factory planner you use inside the game, for JEI and NEI Rewrite. It's a port of
 [GTNH Planner](https://github.com/jackwrichards/gtnh-planner-mod) by jackwrichards, following release 0.2.0-beta.3 of
 the GT New Horizons mod, and runs on Minecraft 1.20.1 (Forge, Fabric) and on 1.21.1, 26.1.2, 26.2, 26.3 and 26.4
