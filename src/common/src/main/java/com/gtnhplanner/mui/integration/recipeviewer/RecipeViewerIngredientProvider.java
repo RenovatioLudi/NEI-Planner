@@ -5,4 +5,9 @@ public interface RecipeViewerIngredientProvider {
 
     /** The stack under the mouse, or null. */
     com.gtnhplanner.compat.mc.ItemStack getStackForRecipeViewer();
+
+    /** The same stack for the bookmark key, which opens no page and so must not remember what was asked. */
+    default com.gtnhplanner.compat.mc.ItemStack getStackToBookmark() {
+        return getStackForRecipeViewer();
+    }
 }

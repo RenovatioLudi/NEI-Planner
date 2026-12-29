@@ -106,13 +106,15 @@ public final class GuiContainerWrapper extends GuiContainer {
         return false;
     }
 
-    /** The viewer's recipe and usage keys over an item on the board, as NEI's R and U. */
+    /** The viewer's recipe, usage and bookmark keys over an item or fluid on the board, as NEI's R, U and A. */
     private boolean lookUp(final int keyCode) {
         final boolean uses = JeiRecipes.isLookupKey(keyCode, true);
-        if (!uses && !JeiRecipes.isLookupKey(keyCode, false)) return false;
+        final boolean recipes = !uses && JeiRecipes.isLookupKey(keyCode, false);
+        if (!uses && !recipes && !JeiRecipes.isBookmarkKey(keyCode)) return false;
         final var hovered = screen.getContext()
             .getHovered();
         if (!(hovered instanceof final RecipeViewerIngredientProvider provider)) return false;
+        if (!uses && !recipes) return JeiRecipes.bookmark(provider.getStackToBookmark());
         final var stack = provider.getStackForRecipeViewer();
         return stack != null && JeiRecipes.show(stack, uses);
     }

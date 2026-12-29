@@ -2,10 +2,15 @@ package com.gtnhplanner.compat.jei;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.gtnhplanner.GtnhPlanner;
+import com.gtnhplanner.compat.Platform;
+import com.gtnhplanner.compat.gl.Keyboard;
+import com.gtnhplanner.compat.mc.GuiScreen;
 import com.gtnhplanner.compat.mc.ItemStack;
 import com.gtnhplanner.compat.mc.McScreen;
+import com.gtnhplanner.mui.integration.recipeviewer.RecipeViewerIngredientProvider;
 import com.gtnhplanner.compat.mc.ResourceLocation;
 import com.gtnhplanner.ui.BoardScreen;
 import com.gtnhplanner.ui.Planner;
@@ -15,6 +20,7 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
+import mezz.jei.api.runtime.IClickableIngredient;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
@@ -56,6 +62,21 @@ public final class PlannerJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         JeiAccess.set(null);
+    }
+
+    private static <I> IClickableIngredient<I> clickable(final ITypedIngredient<I> typed, final Rect2i area) {
+        return new IClickableIngredient<I>() {
+
+            @Override
+            public ITypedIngredient<I> getTypedIngredient() {
+                return typed;
+            }
+
+            @Override
+            public Rect2i getArea() {
+                return area;
+            }
+        };
     }
 
     @Override
@@ -134,6 +155,22 @@ public final class PlannerJeiPlugin implements IModPlugin {
             public List<Rect2i> getGuiExtraAreas(final McScreen screen) {
                 return JeiRecipes.parentScreen() != null ? List.of()
                     : List.of(new Rect2i(0, 0, McScreen.plannerWidth(screen.width), screen.height));
+            }
+
+            // NEI Rewrite takes its R, U and bookmark keys over the board from here. With JEI the planner handles those
+            // keys itself (GuiContainerWrapper), so JEI must not be answered.
+            @Override
+            public Optional<IClickableIngredient<?>> getClickableIngredientUnderMouse(final McScreen screen,
+                final double mouseX, final double mouseY) {
+                if (!Platform.isModLoaded("notenoughitems")) return Optional.empty();
+                // Ctrl+A is the board's "select all". NEI matches its keys by name alone and would bookmark instead.
+                if (GuiScreen.isCtrlKeyDown() && Keyboard.isKeyDown(Keyboard.KEY_A)) return Optional.empty();
+                final var mui = Planner.screenOf(screen.gui());
+                if (mui == null || mui.typing()) return Optional.empty();
+                if (!(mui.getContext()
+                    .getHovered() instanceof final RecipeViewerIngredientProvider provider)) return Optional.empty();
+                return JeiRecipes.typed(provider.getStackForRecipeViewer())
+                    .map(typed -> clickable(typed, new Rect2i((int) mouseX, (int) mouseY, 1, 1)));
             }
         });
         registration.addGhostIngredientHandler(McScreen.class, new IGhostIngredientHandler<McScreen>() {

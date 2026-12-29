@@ -30,6 +30,7 @@ import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.runtime.IJeiKeyMapping;
 import mezz.jei.api.runtime.IJeiRuntime;
 
 /** Reads recipes out of the viewer through JEI's API and opens its pages. */
@@ -650,14 +651,92 @@ public final class JeiRecipes {
         if (jei == null || keyCode == 0) return false;
         try {
             final var keys = jei.getKeyMappings();
-            return (uses ? keys.getShowUses() : keys.getShowRecipe())
-                //#if >=26.3
-                .isActiveAndMatches(InputConstants.Type.KEYBOARD.getOrCreate(keyCode));
-                //#else
-                .isActiveAndMatches(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
-                //#endif
+            return matches(uses ? keys.getShowUses() : keys.getShowRecipe(), keyCode);
         } catch (final RuntimeException | LinkageError e) {
             return false;
         }
+    }
+
+    /** Whether a key is the viewer's bookmark bind. */
+    public static boolean isBookmarkKey(final int keyCode) {
+        final IJeiRuntime jei = JeiAccess.runtime();
+        if (jei == null || keyCode == 0) return false;
+        try {
+            return matches(
+                jei.getKeyMappings()
+                    .getBookmark(),
+                keyCode);
+        } catch (final RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    private static boolean matches(final IJeiKeyMapping key, final int keyCode) {
+        //#if >=26.3
+        return key.isActiveAndMatches(InputConstants.Type.KEYBOARD.getOrCreate(keyCode));
+        //#else
+        return key.isActiveAndMatches(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
+        //#endif
+    }
+
+    /**
+     * The bookmark key on an item or fluid: bookmarks it, or takes its bookmark away, as NEI's does. False when the
+     * viewer did not take it.
+     */
+    public static boolean bookmark(final ItemStack stack) {
+        final IJeiRuntime jei = JeiAccess.runtime();
+        if (jei == null || stack == null) return false;
+        try {
+            final var bookmarks = jei.getBookmarkManager();
+            return typed(stack).map(typed -> bookmarks.contains(typed) ? bookmarks.remove(typed) : bookmarks.add(typed))
+                .orElse(false);
+        } catch (final RuntimeException | LinkageError e) {
+            // An older viewer without a bookmark manager in its API.
+            return false;
+        }
+    }
+
+    /** A board item or fluid as the viewer's own ingredient. */
+    static Optional<ITypedIngredient<?>> typed(final ItemStack stack) {
+        final IJeiRuntime jei = JeiAccess.runtime();
+        if (jei == null || stack == null) return Optional.empty();
+        final FluidStack fluid = stack.fluid();
+        if (fluid != null) {
+            // Another mod's ingredient (a chemical, say) is kept as that mod's own type.
+            if (fluid.getFluid()
+                .isIngredient()) {
+                final IFocus<?> focus = JeiIngredients.focus(
+                    RecipeIngredientRole.OUTPUT,
+                    fluid.getFluid()
+                        .getName());
+                return focus == null ? Optional.empty() : Optional.of(focus.getTypedValue());
+            }
+            return typedFluid(
+                jei,
+                jei.getJeiHelpers()
+                    .getPlatformFluidHelper(),
+                fluid);
+        }
+        final net.minecraft.world.item.ItemStack vanilla = stack.vanilla();
+        if (vanilla.isEmpty()) return Optional.empty();
+        return jei.getIngredientManager()
+            .createTypedIngredient(VanillaTypes.ITEM_STACK, vanilla)
+            .map(t -> t);
+    }
+
+    private static <T> Optional<ITypedIngredient<?>> typedFluid(final IJeiRuntime jei,
+        final IPlatformFluidHelper<T> helper, final FluidStack fluid) {
+        final IIngredientTypeWithSubtypes<net.minecraft.world.level.material.Fluid, T> type = helper
+            .getFluidIngredientType();
+        return jei.getIngredientManager()
+            .getAllIngredients(type)
+            .stream()
+            .filter(v -> type.getBase(v) == fluid.getFluid()
+                .vanilla())
+            .findFirst()
+            .flatMap(
+                v -> jei.getIngredientManager()
+                    .createTypedIngredient(type, v))
+            .map(t -> t);
     }
 }

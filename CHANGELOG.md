@@ -10,8 +10,8 @@
 - Large plan pictures can be imported from their pixels again.
 - Keys bound to a mouse side button work on 26.3.
 - Escape while placing a card no longer flashes the pause menu on Fabric 26.2 and newer.
-- R and U over a fluid in the side panel open the planner's own lookup again. The viewer's bookmark key no longer
-  works over the side panel.
+- R and U over a fluid in the side panel open the planner's own lookup again.
+- The recipe viewer's bookmark key works over ports and drawers as well as the side panel.
 
 ## 0.1.1
 - With NEI Rewrite 1.5.1 or newer, NEI's recipe window now stays visible behind the planner's menu overlay instead of vanishing.

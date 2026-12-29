@@ -311,6 +311,11 @@ public final class PortSlot extends Widget<PortSlot>
     // endregion
 
     @Override
+    public ItemStack getStackToBookmark() {
+        return isValid() ? stack() : null;
+    }
+
+    @Override
     public ItemStack getStackForRecipeViewer() {
         // AE2 and NEI can ask after the screen is gone.
         if (!isValid()) return null;
