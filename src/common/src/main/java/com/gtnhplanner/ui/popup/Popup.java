@@ -51,6 +51,13 @@ public class Popup extends ModularPanel {
         return new int[] { a.x, a.y, a.width, a.height };
     }
 
+    /** The top-left ({@code x}, {@code y}) nudged so a box {@code w} by {@code h} stays in the planner's room. */
+    public static int[] within(final ModularPanel parent, final int x, final int y, final int w, final int h) {
+        final int[] r = room(parent);
+        return new int[] { Math.max(r[0] + 2, Math.min(x, r[0] + r[2] - w - 2)),
+            Math.max(r[1] + 2, Math.min(y, r[1] + r[3] - h - 2)) };
+    }
+
     /** The top-left that centres a box {@code w} by {@code h} in the room, {@code down} of the way down (a half). */
     public static int[] centred(final ModularPanel parent, final int w, final int h, final float down) {
         final int[] r = room(parent);
@@ -82,11 +89,8 @@ public class Popup extends ModularPanel {
                 if (popup.toggleKey != null) TOGGLED.remove(popup.toggleKey, popup);
                 return;
             }
-            final int w = popup.popupW, h = popup.popupH;
-            final int[] r = room(parent), want = at.get();
-            popup.pos(
-                Math.max(r[0] + 2, Math.min(want[0], r[0] + r[2] - w - 2)),
-                Math.max(r[1] + 2, Math.min(want[1], r[1] + r[3] - h - 2)));
+            final int[] want = at.get(), in = within(parent, want[0], want[1], popup.popupW, popup.popupH);
+            popup.pos(in[0], in[1]);
             popup.shown = true;
             IPanelHandler.simple(parent, (p, player) -> popup, true)
                 .openPanel();

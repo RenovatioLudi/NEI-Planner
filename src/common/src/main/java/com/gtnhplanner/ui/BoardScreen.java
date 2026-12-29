@@ -119,19 +119,14 @@ public final class BoardScreen extends ModularScreen {
         // No tip while the picker is open: it would lie over the picker's search box.
         KEY_TIPS.put(bolt, () -> picker.isEnabled() ? "" : boltTip);
         toolbar.key(0, named(parts, "nonrecipe", bolt), Hyb.width(BOLT_LABEL) + 22, 18);
-        toolbar.key(
-            1,
-            named(parts, "undo", iconKey(Picture.UNDO, session::canUndo, "Undo (Ctrl+Z)", session::undo)),
-            18,
-            18);
-        toolbar.key(
-            1,
-            named(
-                parts,
-                "redo",
-                iconKey(Picture.REDO, session::canRedo, "Redo (Ctrl+Shift+Z or Ctrl+Y)", session::redo)),
-            18,
-            18);
+        final ButtonWidget<?> undo = iconKey(Picture.UNDO, session::canUndo, "", session::undo);
+        final ButtonWidget<?> redo = iconKey(Picture.REDO, session::canRedo, "", session::redo);
+        KEY_TIPS.put(undo, () -> "Undo" + bound(NEIPlanConfig.ConfigUndoKey.KEY));
+        KEY_TIPS.put(
+            redo,
+            () -> "Redo" + bound(NEIPlanConfig.ConfigRedoKey.KEY, NEIPlanConfig.ConfigRedoAltKey.KEY));
+        toolbar.key(1, named(parts, "undo", undo), 18, 18);
+        toolbar.key(1, named(parts, "redo", redo), 18, 18);
         // PlanNH's balance modes, after redo and named by the mode alone: anywhere else it would move GTNH's keys or
         // make the overview give way for it.
         final ButtonWidget<?> balance = key(
@@ -253,7 +248,7 @@ public final class BoardScreen extends ModularScreen {
             named(
                 parts,
                 "help",
-                iconKey(Picture.HELP, () -> true, "Help: the tour, and every control", () -> openHelp(panel, parts))),
+                iconKey(Picture.HELP, () -> true, "Help: every control", () -> openHelp(panel, parts))),
             TopBar.PICTURE_W);
 
         final Flow column = Flow.column()
@@ -439,17 +434,18 @@ public final class BoardScreen extends ModularScreen {
             key.getArea().y + key.getArea().height + 4);
     }
 
-    /** The "?" key: the tour, or the list of every control. */
+    /** The keys bound to the named binds, for a tip: " (Ctrl+Z)", or "" when none has a key. */
+    private static String bound(final String... binds) {
+        final String keys = java.util.Arrays.stream(binds)
+            .map(NEIClientConfig::getKeyName)
+            .filter(k -> !k.isEmpty())
+            .collect(java.util.stream.Collectors.joining(" or "));
+        return keys.isEmpty() ? "" : " (" + keys + ")";
+    }
+
+    /** The "?" key: the list of every control. */
     private static void openHelp(final ModularPanel panel, final java.util.Map<String, IWidget> parts) {
         final List<com.gtnhplanner.ui.popup.PickList.Entry> rows = new ArrayList<>();
-        rows.add(
-            new com.gtnhplanner.ui.popup.PickList.Entry(
-                null,
-                "Take the tour",
-                "3 minutes",
-                Hyb.INK,
-                false,
-                com.gtnhplanner.ui.tutorial.Tutorial::start));
         rows.add(
             new com.gtnhplanner.ui.popup.PickList.Entry(
                 null,
@@ -557,7 +553,11 @@ public final class BoardScreen extends ModularScreen {
             { "Wheel", PlannerSettings.scrollChangesValues() ? "Zoom; over a value, change it" : "Zoom" },
             { "WASD or arrows", "Pan (+/- or Page Up/Down zoom)" },
             { "Ctrl+C, Ctrl+X, Ctrl+V", "Copy, cut, paste the selection and its wires" },
-            { "Ctrl+Z, Ctrl+Shift+Z", "Undo, redo" },
+            { java.util.stream.Stream.of(NEIPlanConfig.ConfigUndoKey.KEY, NEIPlanConfig.ConfigRedoKey.KEY)
+                .map(NEIClientConfig::getKeyName)
+                .filter(k -> !k.isEmpty())
+                .reduce((a, b) -> a + ", " + b)
+                .orElse("No key"), "Undo, redo" },
             { "Double-click an overview row", "Show the cards that make or use it" } };
         for (final String[] tip : tips)
             rows.add(new com.gtnhplanner.ui.popup.PickList.Entry(null, tip[0], tip[1], Hyb.INK, false, () -> {}));
@@ -756,8 +756,8 @@ public final class BoardScreen extends ModularScreen {
     /**
      * The board's keys live on the screen, not the canvas: the panel only offers keys to the hovered widget. ModularUI
      * offers each key event twice (char and key paths), so the ones that must act once remember the last event. Undo
-     * and
-     * redo are NEI-configurable (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y); a focused text field keeps its own keys.
+     * and redo are NEI-configurable (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y by default, rebound in the settings); a focused text
+     * field keeps its own keys.
      */
     private long lastKeyEvent;
 
@@ -793,6 +793,10 @@ public final class BoardScreen extends ModularScreen {
 
     @Override
     public boolean onKeyPressed(final char typedChar, final int keyCode) {
+        // A key being rebound in the settings takes the press.
+        if (getPanelManager().getTopMostPanel() instanceof final Popup box && box.getName()
+            .startsWith(com.gtnhplanner.ui.popup.SettingsPanel.PANEL)
+            && com.gtnhplanner.ui.popup.SettingsPanel.takeKey(keyCode)) return true;
         // A tab in hand: Esc puts it back; Ctrl+Shift+Left or Right moves the open plan's tab a place.
         if (parts.get("tabs") instanceof final PlanTabs planTabs) {
             if (keyCode == com.gtnhplanner.compat.gl.Keyboard.KEY_ESCAPE && planTabs.cancel()) return true;
@@ -829,7 +833,7 @@ public final class BoardScreen extends ModularScreen {
         }
         // The task board: only undo and redo of the board's keys, which act on the plan out of sight.
         if (session.showsTasks()) {
-            if (!textFocused(this) && undoKeys()) return true;
+            if (!textFocused(this) && undoKeys(keyCode)) return true;
             return super.onKeyPressed(typedChar, keyCode);
         }
         // Linking a machine from the world: Esc gives up and goes back to the world.
@@ -889,16 +893,16 @@ public final class BoardScreen extends ModularScreen {
                 else if (session.copySelection() && keyCode == com.gtnhplanner.compat.gl.Keyboard.KEY_X) session.deleteSelected();
                 return true;
             }
-            if (undoKeys()) return true;
+            if (undoKeys(keyCode)) return true;
         }
         return super.onKeyPressed(typedChar, keyCode);
     }
 
     /** Undo and redo, as NEI's settings bind them: true when the key was one of them. */
-    private boolean undoKeys() {
-        final boolean undo = NEIClientConfig.isKeyHashDown(NEIPlanConfig.ConfigUndoKey.KEY);
-        if (!undo && !NEIClientConfig.isKeyHashDown(NEIPlanConfig.ConfigRedoKey.KEY)
-            && !NEIClientConfig.isKeyHashDown(NEIPlanConfig.ConfigRedoAltKey.KEY)) return false;
+    private boolean undoKeys(final int keyCode) {
+        final boolean undo = NEIClientConfig.isKeyHashDown(NEIPlanConfig.ConfigUndoKey.KEY, keyCode);
+        if (!undo && !NEIClientConfig.isKeyHashDown(NEIPlanConfig.ConfigRedoKey.KEY, keyCode)
+            && !NEIClientConfig.isKeyHashDown(NEIPlanConfig.ConfigRedoAltKey.KEY, keyCode)) return false;
         // ModularUI offers each key event twice (char and key paths); act once per event.
         final long event = com.gtnhplanner.compat.gl.Keyboard.getEventNanoseconds();
         if (event != lastKeyEvent) {

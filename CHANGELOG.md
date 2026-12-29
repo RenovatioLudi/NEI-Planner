@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.4
+- A new card takes the item you looked up, on recipes that accept several items.
+- Undo and redo keys can be changed in the planner's settings, under Controls.
+- Ctrl+Alt+Z no longer undoes.
+- The settings have Item columns, which sets the room left for JEI's or NEI's item list.
+- The number pop-up takes functions such as sqrt and max, and a % for hundredths. As in ModularUI, X now means
+  exa and E is Euler's number.
+- The tour is no longer listed in the menu or the settings.
+
 ## 0.1.3
 - Botania has mana cards for the Endoflame, Hydroangeas, Thermalily, Gourmaryllis, Kekimurus, Munchdew and
   Entropinnyum, under the toolbar's bolt key.

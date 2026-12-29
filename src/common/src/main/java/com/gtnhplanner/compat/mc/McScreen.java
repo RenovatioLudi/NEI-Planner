@@ -54,11 +54,21 @@ public class McScreen extends AbstractContainerScreen<McScreen.Menu> {
     /** The width the recipe viewer's list takes beside the planner, as NEI's panel did. */
     public static int viewerWidth(final int screenWidth) {
         if (!Platform.isModLoaded("jei") && !Platform.isModLoaded("notenoughitems")) return 0;
-        // NEI's item panel for the planner: its nine columns (NEIPlanConfig's default) or as many as fit beside an
+        // NEI's item panel for the planner: the Item Columns setting (nine by default) or as many as fit beside an
         // inventory, in whole slots, with the 6 pixels of padding the planner stopped short by (FlowchartLayoutStyle,
         // ItemPanel.calculateBounds).
-        final int free = Math.min(9 * 18 + 2, (screenWidth - 176) / 2 - 4);
+        final int free = Math.min(com.gtnhplanner.ui.PlannerSettings.itemColumns() * 18 + 2, (screenWidth - 176) / 2 - 4);
         return Math.max(18, free / 18 * 18) + 6;
+    }
+
+    /** Lays the screen out again after the list's width changed, as a resized window would. */
+    public static void relayout() {
+        if (!(Minecraft.screen() instanceof final McScreen screen)) return;
+        //#if >=26.1.2
+        screen.resize(screen.width, screen.height);
+        //#else
+        screen.resize(net.minecraft.client.Minecraft.getInstance(), screen.width, screen.height);
+        //#endif
     }
 
     public static int plannerWidth(final int screenWidth) {

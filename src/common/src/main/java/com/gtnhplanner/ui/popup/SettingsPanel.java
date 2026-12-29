@@ -9,8 +9,12 @@ import java.util.function.IntSupplier;
 
 import javax.annotation.Nullable;
 
+import com.gtnhplanner.compat.gl.Keyboard;
 import com.gtnhplanner.compat.mc.Minecraft;
 import com.gtnhplanner.compat.mc.GuiControls;
+import com.gtnhplanner.compat.nei.NEIClientConfig;
+import com.gtnhplanner.nei.NEIPlanConfig;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import com.gtnhplanner.mui.api.UpOrDown;
 import com.gtnhplanner.mui.api.widget.Interactable;
@@ -44,7 +48,9 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
         /** A corner of the screen, picked on a little screen. */
         CORNER,
         /** Does something (its one name is the key's). */
-        BUTTON
+        BUTTON,
+        /** A key bind: a click, then the new keys. As a button, but the box stays. */
+        KEY
     }
 
     /**
@@ -88,7 +94,7 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
 
     private static final int ABOUT_LINE = 8, INTRO_LINE = 10;
     /** The settings box's panel, found again to centre it when the planner's size changes. */
-    private static final String PANEL = "neiplanner_settings_panel";
+    public static final String PANEL = "neiplanner_settings_panel";
     // The controls, right-aligned in their row.
     private static final int RIGHT = W - 10, SWITCH_W = 22, SWITCH_H = 12, CHOICE_H = 16, TRACK_W = 96, VALUE_W = 30,
         SCREEN_W = 28, SCREEN_H = 18, CLOSE = 14;
@@ -96,6 +102,11 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
     private static final int SIDE_FILL = 0xFF1D1F23, SIDE_PICKED = 0xFF2C2F35, SIDE_HOVER = 0xFF26282D,
         ROW_HOVER = 0xFF282A2F, CONTROL = 0xFF2A2C31, CONTROL_HOVER = 0xFF33363C, CONTROL_PICKED = 0xFF4A4D55,
         TRACK = 0xFF3A3C42, TRACK_FILLED = 0xFF8F939C, SWITCH_ON = 0xFF3E8F72;
+
+    /** The bind waiting for its new key and its button's label, or null. */
+    @Nullable
+    private static String waiting;
+    private static String[] waitingName;
 
     /** The section showing, kept while the game runs so the box opens where it was left. */
     private static int shown;
@@ -122,6 +133,9 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
 
     /** Opens the settings in the middle of the screen. */
     public static void open(final ModularPanel parent) {
+        stopWaiting();
+        // A slider drag cut short by the box closing.
+        applyColumns();
         if (Popup.toggled("settings")) return;
         final SettingsPanel settings = new SettingsPanel(sections());
         final int H = settings.h;
@@ -169,6 +183,27 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
     public static void setSize(final int size) {
         if (size == PlannerSettings.size()) return;
         PlannerSettings.setSize(size);
+        relayoutBoard();
+    }
+
+    /** As NEI's Item Columns. The planner makes way for the list in {@link #applyColumns}. */
+    public static void setItemColumns(final int columns) {
+        if (columns == PlannerSettings.itemColumns()) return;
+        PlannerSettings.setItemColumns(columns);
+        columnsChanged = true;
+    }
+
+    private static boolean columnsChanged;
+
+    /** Lays the planner out for a new number of columns, once the slider is let go: it would move under the cursor. */
+    private static void applyColumns() {
+        if (!columnsChanged) return;
+        columnsChanged = false;
+        com.gtnhplanner.compat.mc.McScreen.relayout();
+        relayoutBoard();
+    }
+
+    private static void relayoutBoard() {
         final Minecraft mc = Minecraft.getMinecraft();
         final com.gtnhplanner.compat.mc.ScaledResolution sr = new com.gtnhplanner.compat.mc.ScaledResolution(
             mc,
@@ -180,14 +215,68 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
         if (!(com.gtnhplanner.ui.Planner.screenOf(mc.currentScreen) instanceof final com.gtnhplanner.ui.BoardScreen board))
             return;
         board.onResize(sr.getScaledWidth(), sr.getScaledHeight());
-        // This box stays open, in the middle of the board as it now measures.
+        // This box stays open, in the middle of the board as it now measures: measured now, not at the next frame.
+        board.getMainPanel()
+            .layoutRoot(board.getScreenArea());
         for (final ModularPanel p : board.getPanelManager()
             .getOpenPanels()) {
             if (p.getName() == null || !p.getName()
                 .startsWith(PANEL + "_")) continue;
-            p.pos((PlannerScale.width() - p.getArea().width) / 2, (PlannerScale.height() - p.getArea().height) / 2);
+            final int w = p.getArea().width, height = p.getArea().height;
+            final int[] at = Popup.within(board.getMainPanel(), (PlannerScale.width() - w) / 2,
+                (PlannerScale.height() - height) / 2, w, height);
+            p.pos(at[0], at[1]);
             p.scheduleResize();
         }
+    }
+
+    /** An undo or redo key: a click, then the new keys. */
+    private static Row keyRow(final String label, final String bind) {
+        final String[] name = { keyName(bind) };
+        return new Row(label, null, Kind.KEY, name, () -> 0, i -> {
+            stopWaiting();
+            waiting = bind;
+            waitingName = name;
+            name[0] = "Press keys";
+        });
+    }
+
+    private static String keyName(final String bind) {
+        final String name = NEIClientConfig.getKeyName(bind);
+        return name.isEmpty() ? "None" : name;
+    }
+
+    private static void stopWaiting() {
+        if (waiting == null) return;
+        waitingName[0] = keyName(waiting);
+        waiting = null;
+    }
+
+    /**
+     * A key press while a bind waits for its new keys, true when it was taken: Esc keeps the old ones, Backspace
+     * leaves none, and a modifier waits for the key it goes with.
+     */
+    public static boolean takeKey(final int keyCode) {
+        if (waiting == null) return false;
+        // 0 is the typed character of a press already seen, -1 a key the system cannot name.
+        if (keyCode <= 0 || isModifier(keyCode)) return true;
+        if (keyCode != Keyboard.KEY_ESCAPE) NEIClientConfig
+            .setKeyBinding(waiting, keyCode == Keyboard.KEY_BACK ? 0 : keyCode | NEIClientConfig.heldModifiers());
+        stopWaiting();
+        Sfx.TOGGLE_ON.play();
+        return true;
+    }
+
+    private static boolean isModifier(final int key) {
+        //#if <26.1.2
+        if (key == InputConstants.KEY_LWIN || key == InputConstants.KEY_RWIN) return true;
+        //#elif <26.3
+        if (key == InputConstants.KEY_LSUPER || key == InputConstants.KEY_RSUPER) return true;
+        //#else
+        if (key == InputConstants.KEY_LGUI || key == InputConstants.KEY_RGUI) return true;
+        //#endif
+        return key == Keyboard.KEY_LSHIFT || key == Keyboard.KEY_RSHIFT || key == Keyboard.KEY_LCONTROL
+            || key == Keyboard.KEY_RCONTROL || key == Keyboard.KEY_LMENU || key == Keyboard.KEY_RMENU;
     }
 
     private static List<Section> sections() {
@@ -199,6 +288,8 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
             / PlannerSettings.ZOOMED_OUT_STEP + 1];
         for (int i = 0; i < zoomedOut.length; i++)
             zoomedOut[i] = PlannerSettings.ZOOMED_OUT_MIN + i * PlannerSettings.ZOOMED_OUT_STEP + "%";
+        final String[] columns = new String[PlannerSettings.COLUMNS_MAX - PlannerSettings.COLUMNS_MIN + 1];
+        for (int i = 0; i < columns.length; i++) columns[i] = Integer.toString(PlannerSettings.COLUMNS_MIN + i);
         out.add(
             new Section(
                 "Board",
@@ -209,6 +300,15 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                         PlannerSettings.SIZE_NAMES,
                         PlannerSettings::size,
                         SettingsPanel::setSize).about("Sets how big the planner is."),
+                    new Row(
+                        "Item columns",
+                        null,
+                        Kind.SLIDER,
+                        columns,
+                        () -> PlannerSettings.itemColumns() - PlannerSettings.COLUMNS_MIN,
+                        i -> setItemColumns(PlannerSettings.COLUMNS_MIN + i)).about(
+                            "Room for this many columns of " + com.gtnhplanner.compat.Platform.viewer()
+                                + "'s list, up to its own limit."),
                     toggle(
                         "Names when zoomed out",
                         null,
@@ -407,13 +507,9 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                         final Minecraft mc = Minecraft.getMinecraft();
                         mc.displayGuiScreen(new GuiControls(mc.currentScreen, mc.gameSettings));
                     }).about("Opens Minecraft's controls."),
-                    new Row(
-                        "The tour",
-                        null,
-                        Kind.BUTTON,
-                        new String[] { "Take it" },
-                        () -> 0,
-                        i -> com.gtnhplanner.ui.tutorial.Tutorial.start()).about("Walks you through the planner."))));
+                    keyRow("Undo", NEIPlanConfig.ConfigUndoKey.KEY).about("Click, then press the new keys."),
+                    keyRow("Redo", NEIPlanConfig.ConfigRedoKey.KEY),
+                    keyRow("Redo, second key", NEIPlanConfig.ConfigRedoAltKey.KEY))));
         return out;
     }
 
@@ -523,7 +619,7 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
             }
             case SLIDER -> new int[] { RIGHT - VALUE_W - 6 - TRACK_W, y + 4, TRACK_W, ROW - 8 };
             case CORNER -> new int[] { RIGHT - SCREEN_W, y + (ROW - SCREEN_H) / 2, SCREEN_W, SCREEN_H };
-            case BUTTON -> {
+            case BUTTON, KEY -> {
                 final int w = Hyb.width(row.names()[0]) + 16;
                 yield new int[] { RIGHT - w, y + (ROW - CHOICE_H) / 2, w, CHOICE_H };
             }
@@ -716,11 +812,11 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                 final int k = c[3] - 4;
                 pill(on ? c[0] + c[2] - 2 - k : c[0] + 2, c[1] + 2, k, k, on ? Hyb.INK : 0xFF9A9CA4);
             }
-            case CHOICE, BUTTON -> {
+            case CHOICE, BUTTON, KEY -> {
                 Hyb.rect(c[0], c[1], c[2], c[3], CardPaint.EDGE);
                 final int n = row.names().length;
                 for (int i = 0; i < n; i++) {
-                    final int[] r = row.kind() == Kind.BUTTON ? new int[] { c[0] + 1, c[1] + 1, c[2] - 2, c[3] - 2 }
+                    final int[] r = row.kind() != Kind.CHOICE ? new int[] { c[0] + 1, c[1] + 1, c[2] - 2, c[3] - 2 }
                         : choiceRect(row, y, i);
                     final boolean picked = row.kind() == Kind.CHOICE && i == at, hot = in(r, mx, my);
                     Hyb.rect(r[0], r[1], r[2], r[3], picked ? CONTROL_PICKED : hot ? CONTROL_HOVER : CONTROL);
@@ -728,7 +824,7 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                         row.names()[i],
                         r[0] + r[2] / 2f,
                         r[1] + (r[3] - 8) / 2f + 1,
-                        picked || hot || row.kind() == Kind.BUTTON ? Hyb.INK : Hyb.MUTED);
+                        picked || hot || row.kind() != Kind.CHOICE ? Hyb.INK : Hyb.MUTED);
                 }
             }
             case SLIDER -> {
@@ -776,6 +872,8 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
     @Override
     public Result onMousePressed(final int mouseButton) {
         if (mouseButton != 0 && mouseButton != 1) return Result.IGNORE;
+        // A click elsewhere leaves a waiting bind as it was.
+        stopWaiting();
         final int mx = mouseX(), my = mouseY();
         if (in(closeRect(), mx, my)) {
             if (getPanel() != null) getPanel().closeIfOpen();
@@ -820,6 +918,13 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                             .accept(0);
                     }
                 }
+                case KEY -> {
+                    if (in(c, mx, my)) {
+                        Hyb.click();
+                        row.to()
+                            .accept(0);
+                    }
+                }
             }
             return Result.SUCCESS;
         }
@@ -834,9 +939,20 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
         if (i >= 0) slide(controlRect(dragging, rowY(i)));
     }
 
+    /** A drag let go of outside the box: no release reaches it. */
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        if (dragging != null && getPanel() != null && !getPanel().isHeld()) {
+            dragging = null;
+            applyColumns();
+        }
+    }
+
     @Override
     public boolean onMouseRelease(final int mouseButton) {
         dragging = null;
+        applyColumns();
         return true;
     }
 
@@ -854,6 +970,8 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
             // Over the sections, the wheel goes through them.
             final int next = Math.max(0, Math.min(sections.size() - 1, shown - step));
             if (next != shown) {
+                // A bind out of sight stops waiting, as after a click.
+                stopWaiting();
                 shown = next;
                 relayout();
                 Sfx.TICK.play(step > 0 ? 1.12f : 0.9f);
@@ -872,8 +990,9 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                 case SWITCH -> set(row, step > 0 ? 1 : 0);
                 case CORNER -> set(row, ((row.index() + step) % n + n) % n);
                 case CHOICE, SLIDER -> set(row, Math.max(0, Math.min(n - 1, row.index() + step)));
-                case BUTTON -> {}
+                case BUTTON, KEY -> {}
             }
+            applyColumns();
             return true;
         }
         return true;
@@ -894,7 +1013,7 @@ public final class SettingsPanel extends Widget<SettingsPanel> implements Intera
                     .equals("Sounds")) Hyb.click();
                 else Sfx.TICK.play(up ? 1.12f : 0.9f);
             }
-            case BUTTON -> {}
+            case BUTTON, KEY -> {}
         }
     }
 

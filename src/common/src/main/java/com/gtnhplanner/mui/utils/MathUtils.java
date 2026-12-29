@@ -1,11 +1,49 @@
 package com.gtnhplanner.mui.utils;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import com.ezylang.evalex.EvaluationException;
+import com.ezylang.evalex.Expression;
+import com.ezylang.evalex.config.ExpressionConfiguration;
+import com.ezylang.evalex.data.DataAccessorIfc;
+import com.ezylang.evalex.data.EvaluationValue;
+import com.ezylang.evalex.operators.AbstractOperator;
+import com.ezylang.evalex.operators.OperatorIfc;
+import com.ezylang.evalex.operators.PostfixOperator;
+import com.ezylang.evalex.operators.arithmetic.InfixModuloOperator;
+import com.ezylang.evalex.parser.ParseException;
+import com.ezylang.evalex.parser.Token;
+
 /**
- * The number boxes' arithmetic: + - * / % ^, brackets and SI prefixes (1.5k, 2M, 250m), as ModularUI reads them.
+ * The number boxes' arithmetic, as ModularUI reads it: EvalEx's operators and functions (sqrt, max, round and the
+ * rest), a trailing % for hundredths, and SI prefixes (1.5k, 2M, 250m; X for exa, as E is Euler's number).
  */
 public final class MathUtils {
 
     private MathUtils() {}
+
+    private static final ExpressionConfiguration CONFIG = ExpressionConfiguration.builder()
+        .arraysAllowed(false)
+        .structuresAllowed(false)
+        .stripTrailingZeros(true)
+        .allowOverwriteConstants(true)
+        .dataAccessorSupplier(CaseSensitive::new)
+        .build()
+        .withAdditionalOperators(Map.entry("%", new Percent()), Map.entry("§", new InfixModuloOperator()));
+
+    /**
+     * A % with something to work on after it is the remainder. ModularUI's EvalEx tells the two apart itself; this one
+     * takes every % after a number for hundredths, so the remainder gets a sign of its own first.
+     */
+    private static final Pattern REMAINDER = Pattern.compile("%(?=\\s*[\\p{L}\\p{N}_.(\"])");
+
+    /** Each prefix's letter and power of ten; u is taken as µ, which few keyboards have. */
+    private static final String PREFIXES = "QRYZXPTGMkmµunpfazyrq";
+    private static final int[] POWERS = { 30, 27, 24, 21, 18, 15, 12, 9, 6, 3, -3, -6, -6, -9, -12, -15, -18, -21,
+        -24, -27, -30 };
 
     public static int roundToClosestInt(final double v) {
         return safeInt(Math.round(v));
@@ -17,105 +55,52 @@ public final class MathUtils {
 
     public static ParseResult parseExpression(final String expression, final double defaultValue) {
         if (expression == null || expression.isEmpty()) return ParseResult.success(defaultValue);
+        // § is the remainder's own sign in here, not something to type.
+        if (expression.indexOf('§') >= 0) return ParseResult.failure();
         try {
-            final Parser p = new Parser(expression);
-            final double v = p.sum();
-            p.skip();
-            if (p.at < p.s.length() || Double.isNaN(v) || Double.isInfinite(v)) return ParseResult.failure();
-            return ParseResult.success(v);
-        } catch (final RuntimeException e) {
+            final Expression e = new Expression(REMAINDER.matcher(expression)
+                .replaceAll("§"), CONFIG);
+            for (int i = 0; i < POWERS.length; i++)
+                e.with(String.valueOf(PREFIXES.charAt(i)), Math.pow(10, POWERS[i]));
+            return ParseResult.success(
+                e.evaluate()
+                    .getNumberValue()
+                    .doubleValue());
+        } catch (final EvaluationException | ParseException | RuntimeException e) {
             return ParseResult.failure();
         }
     }
 
-    private static final class Parser {
+    /** A name is what it was written as, so m stays milli beside M for mega. */
+    private static final class CaseSensitive implements DataAccessorIfc {
 
-        private final String s;
-        private int at;
+        private final Map<String, EvaluationValue> values = new HashMap<>();
 
-        Parser(final String s) {
-            this.s = s;
+        @Override
+        public EvaluationValue getData(final String name) {
+            return values.get(name);
         }
 
-        void skip() {
-            while (at < s.length() && s.charAt(at) == ' ') at++;
+        @Override
+        public void setData(final String name, final EvaluationValue value) {
+            values.put(name, value);
         }
+    }
 
-        private boolean take(final char c) {
-            skip();
-            if (at < s.length() && s.charAt(at) == c) {
-                at++;
-                return true;
-            }
-            return false;
-        }
+    /** 50% is 0.5; between two numbers % stays the remainder. */
+    @PostfixOperator(precedence = OperatorIfc.OPERATOR_PRECEDENCE_MULTIPLICATIVE - 1)
+    private static final class Percent extends AbstractOperator {
 
-        double sum() {
-            double v = product();
-            while (true) {
-                if (take('+')) v += product();
-                else if (take('-')) v -= product();
-                else return v;
-            }
-        }
-
-        private double product() {
-            double v = unary();
-            while (true) {
-                if (take('*')) v *= unary();
-                else if (take('/')) v /= unary();
-                else if (take('%')) v %= unary();
-                else return v;
-            }
-        }
-
-        private double unary() {
-            if (take('-')) return -unary();
-            if (take('+')) return unary();
-            final double base = atom();
-            return take('^') ? Math.pow(base, unary()) : base;
-        }
-
-        private double atom() {
-            double v;
-            if (take('(')) {
-                v = sum();
-                if (!take(')')) throw new IllegalArgumentException("unclosed bracket");
-            } else {
-                skip();
-                final int from = at;
-                while (at < s.length() && (Character.isDigit(s.charAt(at)) || s.charAt(at) == '.')) at++;
-                // 1.25E-4 is a power of ten, as ModularUI reads it and as a small rate is written into its box; an E
-                // with no number after it is exa.
-                if (at > from && at < s.length() && (s.charAt(at) == 'e' || s.charAt(at) == 'E')) {
-                    int digits = at + 1;
-                    if (digits < s.length() && (s.charAt(digits) == '+' || s.charAt(digits) == '-')) digits++;
-                    final int first = digits;
-                    while (digits < s.length() && Character.isDigit(s.charAt(digits))) digits++;
-                    if (digits > first) at = digits;
-                }
-                v = Double.parseDouble(s.substring(from, at));
-            }
-            skip();
-            if (at < s.length()) {
-                final double k = switch (s.charAt(at)) {
-                    case 'n' -> 1e-9;
-                    case 'u', 'µ' -> 1e-6;
-                    case 'm' -> 1e-3;
-                    case 'k' -> 1e3;
-                    case 'M' -> 1e6;
-                    case 'G' -> 1e9;
-                    case 'T' -> 1e12;
-                    case 'P' -> 1e15;
-                    case 'E' -> 1e18;
-                    default -> 0;
-                };
-                if (k != 0) {
-                    at++;
-                    v *= k;
-                }
-            }
-            return v;
+        @Override
+        public EvaluationValue evaluate(final Expression expression, final Token operator,
+            final EvaluationValue... operands) throws EvaluationException {
+            if (!operands[0].isNumberValue()) throw EvaluationException.ofUnsupportedDataTypeInOperation(operator);
+            return expression.convertValue(
+                operands[0].getNumberValue()
+                    .divide(
+                        BigDecimal.valueOf(100),
+                        expression.getConfiguration()
+                            .getMathContext()));
         }
     }
 }

@@ -85,6 +85,27 @@ public final class PlannerSettings {
         set("update.offered", tag);
     }
 
+    /** NEI's "Item Columns": how many columns of the recipe viewer's list there is room for beside the planner. */
+    public static final int COLUMNS_MIN = com.gtnhplanner.nei.NEIPlanConfig.ConfigItemColumns.min, COLUMNS_MAX = 24;
+
+    public static int itemColumns() {
+        final int at = integer("board.itemColumns", com.gtnhplanner.nei.NEIPlanConfig.ConfigItemColumns.defVal);
+        return Math.max(COLUMNS_MIN, Math.min(COLUMNS_MAX, at));
+    }
+
+    public static void setItemColumns(final int columns) {
+        set("board.itemColumns", Math.max(COLUMNS_MIN, Math.min(COLUMNS_MAX, columns)));
+    }
+
+    /** One of NEI's binds as it was rebound, else {@code fallback} (see {@code NEIClientConfig}). */
+    public static int keyBind(final String key, final int fallback) {
+        return integer(key, fallback);
+    }
+
+    public static void setKeyBind(final String key, final int bind) {
+        set(key, bind);
+    }
+
     public static boolean zoomedOutNames() {
         return bool("board.zoomedOutNames", true);
     }

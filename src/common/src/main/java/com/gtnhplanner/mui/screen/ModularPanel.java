@@ -201,6 +201,11 @@ public class ModularPanel extends ParentWidget<ModularPanel> implements IViewpor
         return result;
     }
 
+    /** Whether a mouse button pressed on this panel is still down. */
+    public boolean isHeld() {
+        return held;
+    }
+
     boolean onMouseRelease(final int button) {
         final boolean was = held;
         held = false;

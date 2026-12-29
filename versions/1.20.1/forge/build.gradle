@@ -60,7 +60,10 @@ obfuscation {
 dependencies {
     // The solver (ojAlgo, MIT) goes into the jar; Lombok only writes the code's getters while compiling.
     jarJar(implementation('org.ojalgo:ojalgo:[57.4.0,)'))  { version { prefer '57.4.0' } }
+    // The number boxes' arithmetic (EvalEx, Apache-2.0).
+    jarJar(implementation('com.ezylang:EvalEx:[3.6.2,)'))  { version { prefer '3.6.2' } }
     additionalRuntimeClasspath 'org.ojalgo:ojalgo:57.4.0'
+    additionalRuntimeClasspath 'com.ezylang:EvalEx:3.6.2'
     compileOnly 'org.projectlombok:lombok:1.18.46'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     annotationProcessor 'org.projectlombok:lombok:1.18.46'
