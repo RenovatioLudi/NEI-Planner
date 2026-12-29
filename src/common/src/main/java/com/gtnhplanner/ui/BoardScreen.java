@@ -108,17 +108,17 @@ public final class BoardScreen extends ModularScreen {
             picker.setEnabled(true);
         };
         session.setPowerPickerOpener(openPicker);
-        toolbar.key(
-            0,
-            named(parts, "nonrecipe", boltKey("Non-recipe machines: generators, turbines, boilers, reactors", () -> {
-                // The key opens the picker and closes it again.
-                if (picker.isEnabled()) {
-                    com.gtnhplanner.ui.sound.Sfx.CLOSE.play();
-                    picker.setEnabled(false);
-                } else openPicker.run();
-            })),
-            Hyb.width(BOLT_LABEL) + 22,
-            18);
+        final String boltTip = "Non-recipe machines: generators, turbines, boilers, reactors";
+        final ButtonWidget<?> bolt = boltKey(boltTip, () -> {
+            // The key opens the picker and closes it again.
+            if (picker.isEnabled()) {
+                com.gtnhplanner.ui.sound.Sfx.CLOSE.play();
+                picker.setEnabled(false);
+            } else openPicker.run();
+        });
+        // No tip while the picker is open: it would lie over the picker's search box.
+        KEY_TIPS.put(bolt, () -> picker.isEnabled() ? "" : boltTip);
+        toolbar.key(0, named(parts, "nonrecipe", bolt), Hyb.width(BOLT_LABEL) + 22, 18);
         toolbar.key(
             1,
             named(parts, "undo", iconKey(Picture.UNDO, session::canUndo, "Undo (Ctrl+Z)", session::undo)),
@@ -191,7 +191,7 @@ public final class BoardScreen extends ModularScreen {
                 parts,
                 "power",
                 key(
-                    () -> session.powerKey().label,
+                    session::powerKeyLabel,
                     () -> true,
                     "Show power as EU/t, amps at each machine's tier, FE/t or AE/t",
                     fit("EU/t", "Amps", "FE/t", "AE/t"),
@@ -1115,9 +1115,9 @@ public final class BoardScreen extends ModularScreen {
                     .muted("Request side: wire a machine output (or a drawer) here, and this card drains it at the rate you set.")
                     .action(Tip.Input.LEFT, "Drag to a machine's output");
         } else if (hovered instanceof final IWidget w && KEY_TIPS.containsKey(w)) {
-            tip = Tip.ofLines(java.util.Arrays.asList(KEY_TIPS.get(w)
-                .get()
-                .split("\n")));
+            final String lines = KEY_TIPS.get(w)
+                .get();
+            tip = lines.isEmpty() ? null : Tip.ofLines(java.util.Arrays.asList(lines.split("\n")));
         } else {
             return;
         }

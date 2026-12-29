@@ -127,6 +127,30 @@ public final class OccultismReader extends ModReader {
         "theurgy:reformation_source_pedestal",
         "theurgy:reformation_result_pedestal");
 
+    /** The second word of the summoning of a spirit that works a machine's recipes, traders apart. */
+    private static final Set<String> SPIRIT_JOBS = Set.of("crusher", "crystallizer", "smelter", "gambler");
+
+    /**
+     * A summoning that stands for a working spirit, as a card names it: "Foliot Crusher" for the item called "Ritual:
+     * Summon Foliot Crusher". Null for any other machine.
+     */
+    public static String spiritName(final String itemKey) {
+        final int at = itemKey.startsWith("item:occultism:") ? itemKey.indexOf("/summon_") : -1;
+        if (at < 0) return null;
+        final String[] words = itemKey.substring(at + "/summon_".length())
+            .split(":")[0].split("_");
+        if (words.length < 2 || !(SPIRIT_JOBS.contains(words[1]) || "trader".equals(words[words.length - 1])))
+            return null;
+        final StringBuilder name = new StringBuilder();
+        for (final String word : words) {
+            if (word.isEmpty()) continue;
+            if (name.length() > 0) name.append(' ');
+            name.append(Character.toUpperCase(word.charAt(0)))
+                .append(word.substring(1));
+        }
+        return name.toString();
+    }
+
     @Override
     public boolean takes(final String uid) {
         return uid.equals(CRUSHING) || uid.equals(CRYSTALLIZE)

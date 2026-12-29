@@ -44,6 +44,21 @@ public final class CardFace {
         }
     }
 
+    /** What a card of an instant recipe shows in place of a count, while none is set. */
+    public static final String INSTANT = "instant";
+
+    /** A count as shown: "×" and the machines, or {@link #INSTANT}. */
+    public static String countText(final double count, final boolean instant) {
+        return instant && count > 0 ? INSTANT : "×" + Fmt.machines(count);
+    }
+
+    /** The same count, worded for an instant recipe: with a count set, or nothing running, it stays a number. */
+    public static Count instant(final Count c) {
+        if (c.pinned() || c.value() <= 0) return c;
+        return new Count(INSTANT, c.value(), c.rule(), c.ruleWord(), c.ruleFixed(), c.set(), c.setText(), c.note(),
+            c.prompt(), c.zero(), c.title());
+    }
+
     /**
      * A card's count. {@code set} is the count set (ignored for Any), {@code solved} the solved count, {@code readout}
      * the solver's read-out for an Up to card (null when it gave none: then what runs is the solved count),

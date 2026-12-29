@@ -59,6 +59,7 @@ public final class MachineChoices {
         }
         SettingMemory.applyTo(node);
         CardDefaults.seedHatches(node);
+        com.gtnhplanner.nei.OwnModInputs.apply(node);
         com.gtnhplanner.nei.FavoriteInputs.apply(node);
         return node;
     }

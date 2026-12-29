@@ -21,6 +21,9 @@ final class RailTotals {
     /** Below this a rate (per second) is solver noise, not a flow worth a line. */
     static final double EPS = 1e-6;
 
+    /** What the solve's rounding can leave of a resource, as a share of the most that moves of it. */
+    private static final double ROUNDING = 1e-6;
+
     private RailTotals() {}
 
     /** The three lists of resource lines. */
@@ -43,8 +46,10 @@ final class RailTotals {
         for (final Map.Entry<String, double[]> e : flow.entrySet()) {
             final double made = e.getValue()[0], used = e.getValue()[1];
             final double leaves = made - used - trashed.getOrDefault(e.getKey(), 0.0);
-            if (used - made > EPS) in.add(line.apply(e.getKey(), used - made));
-            if (leaves > EPS) out.add(line.apply(e.getKey(), leaves));
+            // A plan moving thousands a second balances to within a few millionths: that is no input or output.
+            final double noise = Math.max(EPS, ROUNDING * Math.max(made, used));
+            if (used - made > noise) in.add(line.apply(e.getKey(), used - made));
+            if (leaves > noise) out.add(line.apply(e.getKey(), leaves));
             if (Math.min(made, used) > EPS) internal.add(line.apply(e.getKey(), Math.min(made, used)));
         }
         // Biggest first; equal amounts keep the order the plan met them in (the sort is stable).

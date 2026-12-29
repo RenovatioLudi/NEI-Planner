@@ -3276,8 +3276,45 @@ public final class BoardCanvas extends ParentWidget<BoardCanvas>
 
     /** Pans and zooms so the given cards and drawers fill the view, at the largest whole zoom step that fits. */
     public void frame(final List<UUID> ids) {
-        final int[] box = box(ids);
-        if (box != null) frameBox(box[0], box[1], box[2], box[3]);
+        final int[] bare = box(ids);
+        if (bare == null) return;
+        final int[] box = withNames(ids, bare);
+        frameBox(box[0], box[1], box[2], box[3]);
+    }
+
+    /**
+     * The box widened by the names the zoomed-out view puts beside drawers and over cards, as big as they are at the
+     * zoom that then fits it, so none is cut off at the view's edge.
+     */
+    private int[] withNames(final List<UUID> ids, final int[] bare) {
+        if (!com.gtnhplanner.ui.PlannerSettings.zoomedOutNames()) return bare;
+        for (int i = ZOOMS.length - 1; i >= 0; i--) {
+            final float zoom = ZOOMS[i];
+            if (zoom > 1f) continue;
+            final int[] box = RecipeCard.glanceAt(zoom) ? named(ids, bare, zoom) : bare;
+            if (fitZoom(box[0], box[1], box[2], box[3]) >= zoom) return box;
+        }
+        return bare;
+    }
+
+    private int[] named(final List<UUID> ids, final int[] bare, final float zoom) {
+        final int[] box = bare.clone();
+        for (final UUID id : ids) {
+            final RecipeCard card = cards.get(id);
+            if (card != null && card.model() != null) {
+                final float[] name = ZoomedOutLabels.size(card.model().machineName, CardLayout.W, zoom);
+                box[1] = Math.min(box[1], (int) Math.floor(card.model().node.y - name[2] - name[1]));
+            }
+            final DrawerCard drawer = drawers.get(id);
+            if (drawer != null && drawer.model() != null) {
+                final Drawer d = drawer.model().drawer;
+                final float[] name = ZoomedOutLabels.size(drawer.model().label, 2 * DrawerCard.W, zoom);
+                if (drawer.model().kind == Drawer.Kind.SOURCE)
+                    box[0] = Math.min(box[0], (int) Math.floor(d.getX() - name[2] - name[0]));
+                else box[2] = Math.max(box[2], (int) Math.ceil(d.getX() + DrawerCard.W + name[2] + name[0]));
+            }
+        }
+        return box;
     }
 
     /** Whether {@link #frame} would show these closer than the glance view, so their ports can be read. */

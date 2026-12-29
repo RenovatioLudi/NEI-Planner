@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.3
+- Botania has mana cards for the Endoflame, Hydroangeas, Thermalily, Gourmaryllis, Kekimurus, Munchdew and
+  Entropinnyum, under the toolbar's bolt key.
+- The Fluid Tank card empties and fills Tech Reborn's cells.
+- The Fluid Tank card has a picture, so it is no longer a blank box when zoomed out.
+- Create's Recipe Sequence, Manual Item Application and Mysterious Item Conversion cards show a block instead of an empty box.
+- Where a recipe takes any item of a tag, a new card picks that mod's own, such as Create's Golden Sheet.
+- Fit keeps the drawers and names at the ends of the board on screen.
+- A placed card keeps its name when you see it from far away.
+- The minimap shows a count on small cards, and its "Changed" note wraps instead of running off the screen.
+- Occultism's spirit cards are named for the spirit, such as "Foliot Crusher".
+- A card whose recipe takes no time reads "instant" in place of a tiny count.
+- The power key reads the plan's own unit, such as FE/t, when no card uses EU.
+- The overview no longer lists tiny leftovers from rounding.
+- The bolt key's tip no longer covers the picker's search box.
+
 ## 0.1.2
 - Recipes on one shared machine can be wired to each other again by dragging.
 - Ctrl with a selection box takes picked cards out of the selection again.

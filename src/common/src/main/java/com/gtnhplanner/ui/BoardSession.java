@@ -2122,6 +2122,24 @@ public final class BoardSession {
         return PlannerSettings.powerKey();
     }
 
+    /**
+     * The power key's label. In its first setting each machine reads in its own unit, so a plan with no EU machine is
+     * named by theirs: FE/t in a plan of FE machines.
+     */
+    public String powerKeyLabel() {
+        if (powerKey() != Fmt.PowerKey.EU) return powerKey().label;
+        Energy.Unit only = null;
+        for (final CardModel m : models.values()) {
+            if (m.euPerTick <= 0 && m.madeEuPerTick() <= 0) continue;
+            final Energy.Unit unit = m.unit();
+            if (unit.amount()) continue;
+            if (unit == Energy.Unit.EU || only != null && only != unit) return powerKey().label;
+            only = unit;
+        }
+        return only == null ? powerKey().label : Fmt.powerUnit(only)
+            .trim();
+    }
+
     public void stepPowerKey(final int step) {
         final Fmt.PowerKey[] keys = Fmt.PowerKey.values();
         PlannerSettings.setPowerKey(keys[Math.floorMod(powerKey().ordinal() + step, keys.length)]);

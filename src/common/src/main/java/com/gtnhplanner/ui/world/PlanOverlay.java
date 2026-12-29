@@ -479,6 +479,7 @@ public final class PlanOverlay {
             (r[2] - r[0]) * 0.8f,
             (r[3] - r[1]) * 0.7f,
             1f / sr.getScaleFactor(),
+            true,
             taken);
     }
 

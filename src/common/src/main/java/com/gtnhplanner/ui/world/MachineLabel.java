@@ -62,7 +62,8 @@ public final class MachineLabel {
         // One of several: which, "2/4"; a card of one machine, how many, "×1". Machines built: a crop card's
         // harvesters, not its crops.
         final int of = (int) Math.ceil(c.builds() - 1e-9);
-        final String count = nth > 0 ? nth + "/" + of : "×" + Fmt.machines(c.builds());
+        final String count = nth > 0 ? nth + "/" + of
+            : com.gtnhplanner.ui.card.CardFace.countText(c.builds(), c.instant());
         final boolean makes = c.madeEuPerTick() > 0;
         final double eu = makes ? c.madeEuPerTick() : c.euPerTick();
         final String power = eu > 0 ? (makes ? "+" : "") + Fmt.power(eu, c.unit()) + Fmt.powerUnit(c.unit()) : "";
@@ -93,17 +94,19 @@ public final class MachineLabel {
     /**
      * Places a card's label centred on (cx, cy), as much of it as fits {@code roomW} by {@code roomH} at no less than
      * {@code least}, clear of the boxes in {@code taken} {x0, y0, x1, y1} (its own then added), the same way: less of
-     * it, or none. {@code nth} is which of the card's machines this is, from 1; 0 for none in particular. Null when
-     * none fits.
+     * it, or none. {@code nth} is which of the card's machines this is, from 1; 0 for none in particular.
+     * {@code keepName}: a room too small for the name keeps it anyway, at {@code least}, as long as the label is no
+     * more than twice the room's width: a far or flat machine is still told apart. Null when none fits.
      */
     @Nullable
     static Placement place(final PlanSnapshot.Card c, final int nth, final float cx, final float cy, final float roomW,
-        final float roomH, final float least, @Nullable final List<float[]> taken) {
+        final float roomH, final float least, final boolean keepName, @Nullable final List<float[]> taken) {
         final Layout lay = layout(c, nth);
         final int[][] levels = lay.levels();
         for (int i = 0; i < levels.length; i++) {
             final int w = levels[i][0] + 2 * PAD, h = levels[i][1];
-            final float scale = Math.min(Math.min(roomW / w, roomH / h), MOST);
+            float scale = Math.min(Math.min(roomW / w, roomH / h), MOST);
+            if (scale < least && i == 0 && keepName && w * least <= 2 * roomW) scale = least;
             if (scale < least) continue;
             final float x0 = cx - w * scale / 2, y0 = cy - h * scale / 2, x1 = x0 + w * scale, y1 = y0 + h * scale;
             if (taken != null) {
@@ -156,7 +159,7 @@ public final class MachineLabel {
     /** {@link #place} and {@link #draw(Placement)} at once; whether it drew. */
     public static boolean draw(final PlanSnapshot.Card c, final int nth, final float cx, final float cy,
         final float roomW, final float roomH, final float least, @Nullable final List<float[]> taken) {
-        final Placement p = place(c, nth, cx, cy, roomW, roomH, least, taken);
+        final Placement p = place(c, nth, cx, cy, roomW, roomH, least, false, taken);
         if (p != null) draw(p);
         return p != null;
     }

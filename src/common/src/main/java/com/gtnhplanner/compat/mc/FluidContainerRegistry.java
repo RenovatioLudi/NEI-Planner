@@ -1,12 +1,16 @@
 package com.gtnhplanner.compat.mc;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Items;
 
-/** Forge's container registry, as far as the planner asks: here the containers are the fluids' buckets. */
+/**
+ * Forge's container registry, as far as the planner asks: here the containers are the fluids' buckets and Tech
+ * Reborn's cells.
+ */
 public final class FluidContainerRegistry {
 
     public static final int BUCKET_VOLUME = 1000;
@@ -45,7 +49,7 @@ public final class FluidContainerRegistry {
     }
 
     public static List<FluidContainerData> getRegisteredFluidContainerData() {
-        final List<FluidContainerData> out = new ArrayList<>();
+        final List<FluidContainerData> out = new ArrayList<>(cells());
         for (final net.minecraft.world.level.material.Fluid fluid : BuiltInRegistries.FLUID) {
             // A flowing fluid names the same bucket as its source.
             if (!fluid.isSource(fluid.defaultFluidState())) continue;
@@ -61,12 +65,47 @@ public final class FluidContainerRegistry {
     }
 
     public static FluidStack getFluidForFilledItem(final ItemStack stack) {
+        // Every cell may be one item, told apart by what it holds.
+        for (final FluidContainerData data : cells()) if (data.filledContainer.isItemEqual(stack)) return data.fluid;
         for (final FluidContainerData data : getRegisteredFluidContainerData())
-            if (data.filledContainer.getItem() == stack.getItem()) return data.fluid;
+            if (data.emptyContainer.getItem()
+                .vanilla() == Items.BUCKET && data.filledContainer.getItem() == stack.getItem()) return data.fluid;
         return null;
     }
 
     public static ItemStack drainFluidContainer(final ItemStack stack) {
+        for (final FluidContainerData data : cells())
+            if (data.filledContainer.isItemEqual(stack)) return data.emptyContainer.copy();
         return getFluidForFilledItem(stack) == null ? null : new ItemStack(Item.of(Items.BUCKET));
+    }
+
+    private static List<FluidContainerData> cells;
+
+    /** Tech Reborn's filled cells, read through its empty cell by name; none without the mod. */
+    private static synchronized List<FluidContainerData> cells() {
+        if (cells != null) return cells;
+        final List<FluidContainerData> out = new ArrayList<>();
+        if (Item.itemRegistry.getObject("techreborn:cell") instanceof final Item cell) try {
+            final net.minecraft.world.item.Item item = cell.vanilla();
+            final Method full = item.getClass()
+                .getMethod("getFull", net.minecraft.world.level.material.Fluid.class);
+            final Method held = item.getClass()
+                .getMethod("getFluid", net.minecraft.world.item.ItemStack.class);
+            final ItemStack empty = new ItemStack(cell);
+            for (final net.minecraft.world.level.material.Fluid fluid : BuiltInRegistries.FLUID) {
+                if (!fluid.isSource(fluid.defaultFluidState())) continue;
+                if (full.invoke(item, fluid) instanceof final net.minecraft.world.item.ItemStack filled
+                    && !filled.isEmpty()
+                    && held.invoke(filled.getItem(), filled) == fluid)
+                    out.add(
+                        new FluidContainerData(
+                            new FluidStack(Fluid.of(fluid), BUCKET_VOLUME),
+                            ItemStack.of(filled),
+                            empty));
+            }
+        } catch (final ReflectiveOperationException | RuntimeException | LinkageError e) {
+            com.gtnhplanner.GtnhPlanner.LOG.warn("Could not read Tech Reborn's cells", e);
+        }
+        return cells = out;
     }
 }

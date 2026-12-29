@@ -296,6 +296,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
             set = pendingCount;
         }
         face = CardFace.count(rule, set, machinesTotal(), readout, unset, crop(), ruleFixed());
+        if (instant()) face = CardFace.instant(face);
         faceFor = model;
         facePending = pendingUnpin ? -1 : pendingCount;
         faceReadout = readout;
@@ -448,7 +449,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
             tip = Tip.of(crop() ? "Crops planted" : "Required machines")
                 .row("Calculated", c.run());
             final double whole = Math.ceil(c.value() - 1e-9);
-            if (!crop() && c.value() > 0 && whole != c.value()) tip.row("Whole machines", "×" + (long) whole)
+            if (!crop() && !instant() && c.value() > 0 && whole != c.value()) tip.row("Whole machines", "×" + (long) whole)
                 .row("Average utilization", Fmt.compact(100 * c.value() / whole) + "%");
         }
         if (crop()) tip.row(
@@ -708,6 +709,10 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
             && (com.gtnhplanner.power.FluidTank.is(model.node) || com.gtnhplanner.power.CropFarm.is(model.node));
     }
 
+    private boolean instant() {
+        return model != null && model.instant;
+    }
+
     /** Screen point of a card-local point, for anchoring popups. */
     private int screenX(final int localX) {
         final BoardCanvas c = canvas();
@@ -938,7 +943,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         // How many, in white in the corner, at whole screen pixels per font pixel so it stays sharp. Machines: a crop
         // card's harvesters, beside their picture; an Up to card's what runs.
         final double builds = builds();
-        final String count = "×" + Fmt.machines(builds);
+        final String count = CardFace.countText(builds, instant() && !pinned());
         // The website's count: its 20 px face held at 20 board px on screen (digits about 17 of them, ours 7 font
         // pixels tall) and never above its 90 card px, on whole screen pixels so it stays sharp, and narrower than
         // most of the card.
@@ -1496,7 +1501,7 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         // The share: what part of the machine's time, then its own machines.
         final double total = machinesTotal();
         final String pct = total > 0 ? Math.round(100 * m.machines / total) + "%" : "0%";
-        final String word = m.machines <= 0 ? "UNUSED" : "×" + Fmt.machines(m.machines);
+        final String word = m.machines <= 0 ? "UNUSED" : CardFace.countText(m.machines, m.instant);
         final int wordColor = Hyb.MUTED;
         final int tx = CardLayout.IN_RAIL_X + 4;
         CardPaint.hair(y);
@@ -2195,6 +2200,11 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
         final com.gtnhplanner.power.PowerSource source = m.power.source();
         final com.gtnhplanner.power.PowerModel pm = m.power.model();
         final double each = pm == null ? 0 : pm.euPerTick();
+        // Mana has no draw a tick: what a generator makes a second.
+        double mana = 0;
+        if (pm != null) for (final com.gtnhplanner.power.PowerModel.Flow flow : pm.outputs())
+            if (flow.unit() == com.gtnhplanner.power.PowerModel.Unit.MANA) mana += flow.perSecond();
+        final double madeMana = mana;
         return switch (part) {
             case PLACE -> placeTip();
             case ACTIONS -> Tip.of("Card actions")
@@ -2215,7 +2225,8 @@ public final class RecipeCard extends ParentWidget<RecipeCard> implements Intera
                 if (source == null)
                     tip.note("Unknown machine: this version of NEI Planner doesn't have it.", Hyb.RED_INK);
                 tip.row(each < 0 ? "Draws per machine" : "Makes per machine",
-                    Fmt.power(Math.abs(each), m.unit()) + " " + m.energyUnit());
+                    madeMana > 0 ? Fmt.flow(madeMana, m.unit().key, session.rateUnit(), false)
+                        : Fmt.power(Math.abs(each), m.unit()) + " " + m.energyUnit());
                 if (!com.gtnhplanner.power.FluidTank.is(m.node)) countRows(tip);
                 if (source != null && source.unlock() != null) tip.row("Unlocks at", source.unlock());
                 yield tip;

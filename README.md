@@ -22,13 +22,19 @@ The key next to redo, which reads Auto at first, picks how the planner counts ma
 fractions of a machine. Out and In count whole machines, meeting the outputs you ask for or using up the inputs you
 connect, and they ignore rates set on drawers. Off shows the counts you set.
 
-The power key, which reads EU/t at first, switches between EU/t, amps at each machine's tier, FE/t and AE/t. FE and
-AE convert at the mods' default rates (1 EU is 4 FE, 5 HE are 1 FE, 1 AE is 2 FE), so a changed config won't show.
+The power key switches between EU/t, amps at each machine's tier, FE/t and AE/t. At first it reads EU/t, or the plan's
+own unit when every powered card uses another one, such as FE/t. FE and AE convert at the mods' default rates (1 EU is
+4 FE, 5 HE are 1 FE, 1 AE is 2 FE), so a changed config won't show.
 The custom rate card's dial and the generator cards' own descriptions and readings stay in EU and HE.
 
 Plans are saved where NEI kept them: per world under `saves/NEI/local/`, and per server under `saves/NEI/remote/`.
 
 ## While playing
+
+You can lay a plan out in the world. Click the pin button on a card's header, pick "Place in the world", and click the
+block face where the machine goes, once for each machine. R turns it, and right-click or Esc stops. Y hides or shows
+the plan in the world. While you sneak and look at a placed machine, R turns it, G picks it up to put it down somewhere
+else and Delete takes it out of the world.
 
 N shows the minimap, a small map of the plan you had open last, in a corner of the screen. [ and ] zoom it, the arrow
 keys move it and its size, shape and corner are in the planner's settings. Cards you pin with "Pin to the screen" are
@@ -54,12 +60,19 @@ machines, a coil. The numbers follow GregTech CEu's own overclocks, parallel hat
 A smelting card becomes a GregTech card when you pick a GregTech furnace or the multi smelter for it. The card assumes
 inputs and energy hatches keep up, and leaves batch mode and cleanrooms out.
 
+## Botania
+
+The toolbar's bolt key lists these flowers as cards, with mana per second: Endoflame, Hydroangeas, Thermalily,
+Gourmaryllis, Kekimurus, Munchdew and Entropinnyum. The numbers are Botania's own and assume a spreader carries the
+mana away. The other generating flowers depend on a farm or a layout, so they have no card.
+
 ## Other mods
 
 With the mods below, a recipe page makes a card with the recipe's time, power and output chances, and the gear on the
 card has the machine's upgrades or speed.
 
-- Tech Reborn, in FE/t. On Fabric before 26.1 it also needs the TechRebornJEI add-on.
+- Tech Reborn, in FE/t. On Fabric before 26.1 it also needs the TechRebornJEI add-on. The Fluid Tank card, under the
+  toolbar's bolt key, empties and fills its cells, so a cell can feed a machine that takes the fluid.
 - Modern Industrialization, in EU/t.
 - Immersive Engineering, in FE/t.
 - Mekanism, in FE/t. Chemicals are inputs and outputs of their own. The fission reactor, boiler, evaporation
@@ -77,7 +90,7 @@ changed config or datapack may not show in the numbers.
 - The online library, sign-in, cloud plans, sharing to the website, feedback, crash reports and the update check are
   left out.
 - Recipes come from JEI, so the machines a card offers are the ones the recipe category lists.
-- GTNH's generator cards are replaced by NTM's. A plan that holds a GTNH generator still opens.
+- GTNH's generator cards are replaced by NTM's and Botania's flowers. A plan that holds a GTNH generator still opens.
 - Taking a screenshot draws the picture on screen a piece at a time, so the planner flickers for a second or two.
 - Copy in the screenshot box needs a mod that gives the game an image clipboard. Save always works.
 - Sharing a plan in chat needs NEI Rewrite on your client and on the server. GTNH always has NEI.

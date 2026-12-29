@@ -25,7 +25,9 @@ public record PowerModel(double euPerTick, List<Flow> inputs, List<Flow> outputs
         /** Litres of a fluid. */
         L,
         /** Whole items. */
-        ITEM
+        ITEM,
+        /** Botania's mana. */
+        MANA
     }
 
     /**

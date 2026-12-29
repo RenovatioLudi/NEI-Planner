@@ -193,10 +193,18 @@ public final class Minimap {
         Hyb.rect(tx - 2, ty - 1, Hyb.width(title) + 4, 10, 0xB0000000);
         Hyb.text(title, tx, ty, Hyb.INK);
         if (stale) {
-            final String note = "Changed: open the planner to update";
-            final float nx = x0 + (size - Hyb.width(note)) / 2f, ny = circle ? ty + 10 : y0 + size - 11;
-            Hyb.rect(nx - 2, ny - 1, Hyb.width(note) + 4, 10, 0xB0000000);
-            Hyb.text(note, nx, ny, Hyb.AMBER_INK);
+            // On two lines when the map is narrower than the note, so it never runs off the screen.
+            final String whole = "Changed: open the planner to update";
+            final String[] lines = Hyb.width(whole) <= size - 4 ? new String[] { whole }
+                : new String[] { "Changed: open the", "planner to update" };
+            float ny = circle ? ty + 10 : y0 + size - 1 - 10 * lines.length;
+            for (final String line : lines) {
+                final String note = Hyb.fit(line, size - 4);
+                final float nx = x0 + (size - Hyb.width(note)) / 2f;
+                Hyb.rect(nx - 2, ny - 1, Hyb.width(note) + 4, 10, 0xB0000000);
+                Hyb.text(note, nx, ny, Hyb.AMBER_INK);
+                ny += 10;
+            }
         }
         GL11.glPopMatrix();
         GL11.glColor4f(1, 1, 1, 1);
@@ -434,7 +442,7 @@ public final class Minimap {
                 }
             }
             if (!c.countless()) pill(
-                "×" + Fmt.machines(c.builds()),
+                com.gtnhplanner.ui.card.CardFace.countText(c.builds(), c.instant()),
                 x,
                 y,
                 w,
@@ -448,13 +456,18 @@ public final class Minimap {
         }
     }
 
-    /** A figure in a dark pill in a tile's corner, a GUI pixel per font pixel; left out when the tile is too small. */
+    /**
+     * A figure in a dark pill in a tile's corner, a GUI pixel per font pixel, down to half that on a small tile; left
+     * out when even that does not fit.
+     */
     private static void pill(final String text, final float x, final float y, final float w, final float h,
         final int color) {
         final float tw = Hyb.width(text);
-        if (tw + 4 > w - 2 || h < 14) return;
-        final float px = x + w - 2 - tw - 2, py = y + h - 2 - 10;
-        Hyb.rect(px, py, tw + 2, 10, 0xC0101114);
-        Hyb.text(text, px + 1, py + 1, color);
+        final float s = Math.min(1, Math.min((w - 2) / (tw + 2), (h - 2) / 10));
+        if (s < 0.5f) return;
+        final float pw = (tw + 2) * s, ph = 10 * s;
+        final float px = x + w - 1 - pw, py = y + h - 1 - ph;
+        Hyb.rect(px, py, pw, ph, 0xC0101114);
+        Hyb.text(text, px + s, py + s, s, color);
     }
 }

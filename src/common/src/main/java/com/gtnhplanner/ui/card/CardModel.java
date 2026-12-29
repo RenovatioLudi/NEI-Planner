@@ -82,6 +82,8 @@ public final class CardModel {
     public final List<PortView> inputs;
     public final List<PortView> outputs;
     public final int durationTicks;
+    /** The recipe has no time of its own (crafting by hand, spirit fire): a count of machines says nothing. */
+    public boolean instant;
     public final long euPerTick;
     public final double machines;
     public final boolean pinned;
@@ -220,6 +222,7 @@ public final class CardModel {
         if (!isPower()) return node.machineConfig.getProfile()
             .energyUnit();
         if (com.gtnhplanner.power.sources.Ntm.is(node.powerSource)) return Energy.Unit.HE;
+        if (com.gtnhplanner.power.sources.Botania.is(node.powerSource)) return Energy.Unit.MANA;
         final Energy.Unit held = com.gtnhplanner.power.CustomRate.is(node)
             ? Energy.Unit.of(com.gtnhplanner.power.CustomRate.resource(node))
             : null;
@@ -293,10 +296,21 @@ public final class CardModel {
                 break;
             }
         }
-        final ItemStack machineStack = chosen != null ? chosen : catalysts.isEmpty() ? null : catalysts.get(0);
+        final ItemStack machine = chosen != null ? chosen : catalysts.isEmpty() ? null : catalysts.get(0);
+        final String spirit = machine == null ? null
+            : com.gtnhplanner.data.provider.mods.OccultismReader.spiritName(CardDefaults.itemKey(machine));
         final String machineName = crop != null ? com.gtnhplanner.machines.game.CropCards.harvesterName(crop)
             : bee != null ? com.gtnhplanner.machines.game.BeeCards.cardName(node)
-                : machineStack != null ? machineStack.getDisplayName() : node.machineName;
+                : spirit != null ? spirit
+                    : machine != null ? machine.getDisplayName() : node.machineName;
+        // Some of Create's recipe kinds have no machine in the recipe viewer, which left their cards blank. A block
+        // stands in as the picture, and the card keeps the recipe's name.
+        final String standIn = machine != null || node.recipeId == null ? null : switch (node.recipeId.category) {
+            case "create:sequenced_assembly", "create:item_application" -> "create:deployer";
+            case "create:mystery_conversion" -> "create:peculiar_bell";
+            default -> null;
+        };
+        final ItemStack machineStack = standIn == null ? machine : PowerPorts.item(standIn);
         // A steam machine burns steam at no voltage: no tier, as the website has none on its card.
         final boolean steam = gregtech && steam(machineStack);
 
@@ -304,7 +318,7 @@ public final class CardModel {
         final List<PortView> inputs = ports(node.inputs, false, balance, wired, extra);
         final List<PortView> outputs = ports(node.outputs, true, balance, wired, extra);
 
-        return new CardModel(
+        final CardModel model = new CardModel(
             node,
             machineName,
             catalysts,
@@ -356,6 +370,8 @@ public final class CardModel {
                         .steam()
                     : 0,
             steam);
+        model.instant = effect.durationTicks() <= 0;
+        return model;
     }
 
     /**

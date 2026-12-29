@@ -82,7 +82,7 @@ public final class PowerPorts {
     private static void addUnported(final List<PowerModel.Flow> flows, final String direction,
         final List<PowerModel.Stat> lines) {
         for (final PowerModel.Flow flow : flows) {
-            if (!(flow.perSecond() > 0) || resolve(flow.name()) != null) continue;
+            if (!(flow.perSecond() > 0) || flow.unit() == PowerModel.Unit.MANA || resolve(flow.name()) != null) continue;
             final PowerResources.Ref ref = PowerResources.resolve(flow.name());
             lines.add(
                 new PowerModel.Stat(
@@ -96,6 +96,11 @@ public final class PowerPorts {
     @Nullable
     private static Port<?> port(final PowerModel.Flow flow) {
         if (!(flow.perSecond() > 0)) return null;
+        if (flow.unit() == PowerModel.Unit.MANA) {
+            final Port<Energy> mana = new Port<>(RecipePropertyAPI.POWER, new Energy(flow.perSecond(), Energy.Unit.MANA), 1f);
+            mana.setExactAmount(flow.perSecond());
+            return mana;
+        }
         final Object value = resolve(flow.name());
         if (value instanceof final FluidStack fluid) {
             final FluidStack stack = fluid.copy();
@@ -127,12 +132,14 @@ public final class PowerPorts {
     /** The machine item a source is drawn as, or null. */
     @Nullable
     public static ItemStack machineStack(final String sourceId) {
-        // The fluid tank is GregTech's LV Fluid Tank, the block (its picture, and its ghost when placed in the world);
-        // a pack without it draws an empty cell.
+        // The fluid tank is GregTech's LV tank, the block (its picture, and its ghost when placed in the world); a pack
+        // without it draws an empty cell, Tech Reborn's, or an empty bucket without that.
         if (com.gtnhplanner.power.FluidTank.ID.equals(sourceId)) {
-            final ItemStack tank = item("gregtech:gt.blockmachines@818");
-            return tank != null && tank.getDisplayName()
-                .contains("Tank") ? tank : item("IC2:itemCellEmpty");
+            for (final String id : new String[] { "gtceu:lv_super_tank", "techreborn:cell" }) {
+                final ItemStack stack = item(id);
+                if (stack != null) return stack;
+            }
+            return item("minecraft:bucket");
         }
         // The crop farm is a Crop Manager, the harvester a crop card starts on; a pack without CropsNH draws seeds.
         if (com.gtnhplanner.power.CropFarm.ID.equals(sourceId)) {
@@ -141,6 +148,8 @@ public final class PowerPorts {
                 .contains("Crop") ? manager : item("minecraft:wheat_seeds");
         }
         if (com.gtnhplanner.power.sources.Ntm.is(sourceId)) return ntmStack(sourceId);
+        if (com.gtnhplanner.power.sources.Botania.is(sourceId))
+            return item("botania:" + sourceId.substring(com.gtnhplanner.power.sources.Botania.PREFIX.length()));
         final PowerResources.Ref ref = PowerResources.machineIcon(sourceId);
         return ref == null ? null : item(ref.id);
     }

@@ -75,7 +75,13 @@ public record PlanSnapshot(Graph graph, String planName, long graphVersion, List
         int amps, @Nullable ItemStack circuit, List<Setting> settings,
         com.gtnhplanner.ui.gt.StructureGhosts.Needs needs, double builds, boolean crop, boolean countless,
         @Nullable com.gtnhplanner.ui.card.CardFace.Count count, @Nullable com.gtnhplanner.ui.card.CardFace.Foot foot,
-        com.gtnhplanner.power.Energy.Unit unit) {}
+        com.gtnhplanner.power.Energy.Unit unit) {
+
+        /** Whether the card shows {@code instant} in place of a count. */
+        public boolean instant() {
+            return count != null && com.gtnhplanner.ui.card.CardFace.INSTANT.equals(count.run());
+        }
+    }
 
     /**
      * A setting pinned to the card, as a chip ({@code ui/card/SettingControls}, {@code SettingPins}): the coil, a

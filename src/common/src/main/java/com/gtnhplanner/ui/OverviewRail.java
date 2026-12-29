@@ -1213,7 +1213,9 @@ final class OverviewRail extends ParentWidget<OverviewRail>
                 // What runs, then the set count in gold in the field ("×4.5" 6); an Up to card's tinted by why when it
                 // runs short.
                 final boolean upTo = shownRule == PinRule.UP_TO && !crop(m);
-                final String count = "×" + Fmt.machines(m.machines());
+                final String count = com.gtnhplanner.ui.card.CardFace.countText(
+                    m.machines(),
+                    !set && instant(card));
                 final int countW = Hyb.width(count);
                 Hyb.text(
                     count,
@@ -1554,6 +1556,11 @@ final class OverviewRail extends ParentWidget<OverviewRail>
         return card != null && com.gtnhplanner.machines.game.CropCards.isCrop(card.node);
     }
 
+    /** Whether a line's card runs a recipe that takes no time. */
+    private static boolean instant(final com.gtnhplanner.ui.card.RecipeCard card) {
+        return card != null && card.model() != null && card.model().instant;
+    }
+
     /** The card a recipe is on: its own, or the shared machine it is a recipe of. */
     @org.jetbrains.annotations.Nullable
     private com.gtnhplanner.ui.card.RecipeCard cardOf(final java.util.UUID node) {
@@ -1878,6 +1885,8 @@ final class OverviewRail extends ParentWidget<OverviewRail>
                         + " of "
                         + com.gtnhplanner.ui.card.CardFace.setText(m.set())
                         + " machines");
+                else if (m.rule() == PinRule.ANY && m.machines() > 0 && instant(cardOf(m.nodeId())))
+                    lines.add(hint + "Takes no machine time");
                 else lines.add(
                     hint + Fmt.machines(m.machines())
                         + " machines"

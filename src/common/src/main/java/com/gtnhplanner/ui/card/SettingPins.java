@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.gtnhplanner.api.PlanAPI;
 import com.gtnhplanner.data.flowchart.Graph;
+import com.gtnhplanner.data.provider.mods.OccultismReader;
 
 /**
  * Which settings a card shows on itself, as chips: pinned from the settings sheet, per machine (every Electric Blast
@@ -24,7 +25,11 @@ public final class SettingPins {
     }
 
     public static boolean pinned(final Graph plan, final CardModel m, final SettingControls.Control c) {
-        final List<String> kept = plan == null ? null : plan.settingPins.get(machine(m));
+        List<String> kept = plan == null ? null : plan.settingPins.get(machine(m));
+        // A spirit card pinned before it was named for its spirit kept its pins under the item's name.
+        if (plan != null && kept == null && m.machineStack != null
+            && OccultismReader.spiritName(CardDefaults.itemKey(m.machineStack)) != null)
+            kept = plan.settingPins.get("machine:" + m.machineStack.getDisplayName());
         return kept == null ? c.pinDefault() : kept.contains(c.key());
     }
 
