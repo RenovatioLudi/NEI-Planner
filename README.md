@@ -4,7 +4,7 @@
 
 A factory planner you use inside the game, for JEI and NEI Rewrite. It's a port of
 [GTNH Planner](https://github.com/jackwrichards/gtnh-planner-mod) by jackwrichards, following release 0.2.0-beta.3 of
-the GT New Horizons mod, and runs on Minecraft 1.20.1 (Forge, Fabric) and on 1.21.1, 26.1.2, 26.2, 26.3 and 26.4
+that mod, and runs on Minecraft 1.20.1 (Forge, Fabric) and on 1.21.1, 26.1.2, 26.2, 26.3 and 26.4
 (NeoForge, Fabric). It is client side only and isn't affiliated with the GTNH team.
 
 It needs JEI or NEI Rewrite to read recipes. On 26.4, NeoForge must be 26.4.0.9-beta or newer.
@@ -85,19 +85,19 @@ card has the machine's upgrades or speed.
 Where a mod gives no time for a recipe, set it on the card. Pages that only show information make a plain card. A
 changed config or datapack may not show in the numbers.
 
-## Differences from the GTNH version
+## Differences from the original
 
 - The online library, sign-in, cloud plans, sharing to the website, feedback, crash reports and the update check are
   left out.
 - Recipes come from JEI, so the machines a card offers are the ones the recipe category lists.
-- GTNH's generator cards are replaced by NTM's and Botania's flowers. A plan that holds a GTNH generator still opens.
+- The original's generator cards are replaced by NTM's and Botania's flowers. A plan that holds one of the original's generators still opens.
 - Taking a screenshot draws the picture on screen a piece at a time, so the planner flickers for a second or two.
 - Copy in the screenshot box needs a mod that gives the game an image clipboard. Save always works.
-- Sharing a plan in chat needs NEI Rewrite on your client and on the server. GTNH always has NEI.
-- Plan files hold the planner's own plan data. GTNH writes the website's project format, which this version can't read yet.
-- A vanilla furnace card has no voltage chip. In GTNH the furnace was a GregTech recipe.
+- Sharing a plan in chat needs NEI Rewrite on your client and on the server. The original always has NEI.
+- Plan files hold the planner's own plan data. The original writes the website's project format, which this version can't read yet.
+- A vanilla furnace card has no voltage chip. In the 1.7.10 pack the furnace was a GregTech recipe.
 - With NEI Rewrite 1.5.0 or later, the planner has its button on NEI's bar, favourite items pick a new card's
-  ingredients, and clicking an item in the list while the planner is open shows its recipes, as in GTNH. Opened from a chest or a machine, the
+  ingredients, and clicking an item in the list while the planner is open shows its recipes, as in the original. Opened from a chest or a machine, the
   button closes the planner to your inventory instead. With JEI or an
   older NEI there is no button (use F8), favourites are ignored, and in cheat mode the click gives you the item.
 
